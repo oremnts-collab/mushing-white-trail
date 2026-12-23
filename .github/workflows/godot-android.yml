@@ -61,15 +61,15 @@ jobs:
 
       - name: Export debug APK
         run: |
-          mkdir -p build
+          mkdir -p godot/build
           "$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64" --headless --path godot --export-debug "Android" build/MUSHING-White-Trail.apk
-          test -s build/MUSHING-White-Trail.apk
-          ls -lh build/MUSHING-White-Trail.apk
+          test -s godot/build/MUSHING-White-Trail.apk
+          ls -lh godot/build/MUSHING-White-Trail.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: MUSHING-White-Trail-Android-APK
-          path: build/MUSHING-White-Trail.apk
+          path: godot/build/MUSHING-White-Trail.apk
           if-no-files-found: error
           retention-days: 30
