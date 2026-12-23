@@ -713,17 +713,17 @@ func _build_idle_ui() -> void:
 	box.add_theme_constant_override("separation", 12)
 	scroll.add_child(box)
 	var title := _idle_label(25, Color(0.9, 0.96, 1.0))
-	title.text = "MUSHING / WHITE TRAIL"
+	title.text = "🐺  MUSHING / WHITE TRAIL"
 	box.add_child(title)
 	var subtitle := _idle_label(14, Color(0.6, 0.78, 0.88))
-	subtitle.text = "IDLE KENNEL COMPANY"
+	subtitle.text = "BUILD YOUR SLED-DOG EMPIRE"
 	box.add_child(subtitle)
 	idle_wallet_label = _idle_label(27, Color(1.0, 0.82, 0.35))
 	box.add_child(idle_wallet_label)
 	idle_income_label = _idle_label(16, Color(0.73, 0.9, 0.82))
 	box.add_child(idle_income_label)
 	var exp_title := _idle_label(20, Color(0.9, 0.96, 1.0))
-	exp_title.text = "WHITE TRAIL EXPEDITION"
+	exp_title.text = "❄  EXPEDITION CONTROL"
 	box.add_child(exp_title)
 	idle_progress = ProgressBar.new()
 	idle_progress.max_value = 100
@@ -732,7 +732,7 @@ func _build_idle_ui() -> void:
 	idle_log_label = _idle_label(14, Color(0.72, 0.84, 0.9))
 	box.add_child(idle_log_label)
 	var kennel_title := _idle_label(20, Color(0.9, 0.96, 1.0))
-	kennel_title.text = "YOUR KENNEL"
+	kennel_title.text = "🏔  KENNEL HEADQUARTERS"
 	box.add_child(kennel_title)
 	idle_team_label = _idle_label(17, Color(0.78, 0.9, 0.96))
 	box.add_child(idle_team_label)
@@ -747,6 +747,21 @@ func _build_idle_ui() -> void:
 	footer.text = "YOUR DOGS KEEP WORKING WHILE YOU ARE AWAY"
 	box.add_child(footer)
 
+func _idle_panel_style(fill: Color, outline: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = outline
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(18)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	style.content_margin_top = 14
+	style.content_margin_bottom = 14
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.28)
+	style.shadow_size = 8
+	style.shadow_offset = Vector2(0, 4)
+	return style
+
 func _idle_label(size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -758,11 +773,33 @@ func _idle_label(size: int, color: Color) -> Label:
 func _add_idle_button(parent: VBoxContainer, caption: String, action: Callable) -> void:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(0, 58)
-	button.add_theme_font_size_override("font_size", 17)
+	button.custom_minimum_size = Vector2(0, 64)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_color_override("font_color", Color(0.94, 0.97, 0.98))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 0.88, 0.58))
+	button.add_theme_stylebox_override("normal", _idle_button_style(Color(0.10, 0.22, 0.29), Color(0.30, 0.48, 0.54)))
+	button.add_theme_stylebox_override("hover", _idle_button_style(Color(0.16, 0.34, 0.39), Color(0.72, 0.82, 0.72)))
+	button.add_theme_stylebox_override("pressed", _idle_button_style(Color(0.06, 0.15, 0.20), Color(0.86, 0.66, 0.36)))
+	button.add_theme_stylebox_override("disabled", _idle_button_style(Color(0.10, 0.14, 0.17), Color(0.28, 0.34, 0.37)))
 	button.pressed.connect(action)
 	parent.add_child(button)
 	idle_buttons.append(button)
+
+func _idle_button_style(fill: Color, outline: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = outline
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.22)
+	style.shadow_size = 5
+	style.shadow_offset = Vector2(0, 3)
+	return style
 
 func _format_number(value: int) -> String:
 	if value >= 1000000000:
