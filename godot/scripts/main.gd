@@ -66,6 +66,18 @@ var idle_log_label: Label
 var idle_buttons: Array[Button] = []
 var last_seen_unix := 0
 var total_earned := 0
+var station_levels: Array[int] = [1, 0, 0, 0]
+var prestige_shards := 0
+var prestige_count := 0
+var active_tab := "BASE"
+var station_income_label: Label
+var prestige_label: Label
+var tab_buttons: Dictionary = {}
+var station_cards: Array[PanelContainer] = []
+var station_upgrade_buttons: Array[Button] = []
+var toast_label: Label
+var lifetime_label: Label
+
 
 func _ready() -> void:
 	randomize()
@@ -646,6 +658,12 @@ func _load_progress() -> void:
 		sled_teams = maxi(1, int(cfg.get_value("idle", "teams", 1)))
 		total_earned = int(cfg.get_value("idle", "total_earned", 0))
 		last_seen_unix = int(cfg.get_value("idle", "last_seen", 0))
+		prestige_shards = int(cfg.get_value("idle", "prestige_shards", 0))
+		prestige_count = int(cfg.get_value("idle", "prestige_count", 0))
+		var saved_levels: Array = cfg.get_value("idle", "station_levels", [1, 0, 0, 0])
+		station_levels = [1, 0, 0, 0]
+		for i in range(mini(4, saved_levels.size())):
+			station_levels[i] = int(saved_levels[i])
 
 func _save_progress() -> void:
 	var cfg := ConfigFile.new()
@@ -659,11 +677,17 @@ func _save_progress() -> void:
 	cfg.set_value("idle", "teams", sled_teams)
 	cfg.set_value("idle", "total_earned", total_earned)
 	cfg.set_value("idle", "last_seen", int(Time.get_unix_time_from_system()))
+	cfg.set_value("idle", "prestige_shards", prestige_shards)
+	cfg.set_value("idle", "prestige_count", prestige_count)
+	cfg.set_value("idle", "station_levels", station_levels)
 	cfg.save("user://mushing_save.cfg")
 
 func _idle_income_per_second() -> float:
 	var breed_bonus: float = [1.10, 1.18, 1.12][kennel_breed]
-	return float(sled_teams) * (1.0 + float(kennel_count) * 0.22) * breed_bonus * (1.0 + float(upgrade_speed) * 0.12 + float(breed_training) * 0.10)
+	var research_bonus := 1.0 + float(station_levels[2]) * 0.18
+	var legacy_bonus := 1.0 + float(prestige_shards) * 0.12
+	var kennel_bonus := 1.0 + float(kennel_count) * 0.22 + float(station_levels[1]) * 0.16
+	return float(sled_teams) * kennel_bonus * breed_bonus * research_bonus * legacy_bonus * (1.0 + float(upgrade_speed) * 0.12 + float(breed_training) * 0.10)
 
 func _apply_offline_earnings() -> void:
 	if last_seen_unix <= 0:
@@ -687,65 +711,162 @@ func _build_idle_ui() -> void:
 	layer.layer = 10
 	add_child(layer)
 	var bg := ColorRect.new()
-	bg.color = Color(0.035, 0.075, 0.105)
+	bg.color = Color("#071827")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(bg)
 	var scenery := TextureRect.new()
 	scenery.texture = load("res://art/idle_valley.svg")
 	scenery.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	scenery.stretch_mode = TextureRect.STRETCH_SCALE
+	scenery.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	scenery.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scenery.modulate = Color(0.78, 0.88, 0.94, 0.92)
+	scenery.modulate = Color(0.82, 0.91, 0.97, 0.72)
 	layer.add_child(scenery)
 	var shade := ColorRect.new()
-	shade.color = Color(0.015, 0.045, 0.065, 0.34)
+	shade.color = Color(0.015, 0.035, 0.055, 0.54)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(shade)
+
+	var root := VBoxContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_constant_override("separation", 0)
+	layer.add_child(root)
+
+	var header := PanelContainer.new()
+	header.add_theme_stylebox_override("panel", _idle_panel_style(Color("#102b3b"), Color("#31586a")))
+	root.add_child(header)
+	var head_box := VBoxContainer.new()
+	head_box.add_theme_constant_override("separation", 5)
+	header.add_child(head_box)
+	var title := _idle_label(23, Color("#f1f7fa"))
+	title.text = "🐺  WHITE TRAIL"
+	head_box.add_child(title)
+	var sub := _idle_label(11, Color("#9fc1d0"))
+	sub.text = "MUSHING EMPIRE  •  SEASON 01"
+	head_box.add_child(sub)
+	idle_wallet_label = _idle_label(29, Color("#ffd477"))
+	head_box.add_child(idle_wallet_label)
+	idle_income_label = _idle_label(14, Color("#a9e4c4"))
+	head_box.add_child(idle_income_label)
+	lifetime_label = _idle_label(11, Color("#91aebb"))
+	head_box.add_child(lifetime_label)
+
 	var scroll := ScrollContainer.new()
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll.offset_left = 12
-	scroll.offset_right = -12
-	scroll.offset_top = 18
-	scroll.offset_bottom = -18
-	layer.add_child(scroll)
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 12)
-	scroll.add_child(box)
-	var title := _idle_label(25, Color(0.9, 0.96, 1.0))
-	title.text = "🐺  MUSHING / WHITE TRAIL"
-	box.add_child(title)
-	var subtitle := _idle_label(14, Color(0.6, 0.78, 0.88))
-	subtitle.text = "BUILD YOUR SLED-DOG EMPIRE"
-	box.add_child(subtitle)
-	idle_wallet_label = _idle_label(27, Color(1.0, 0.82, 0.35))
-	box.add_child(idle_wallet_label)
-	idle_income_label = _idle_label(16, Color(0.73, 0.9, 0.82))
-	box.add_child(idle_income_label)
-	var exp_title := _idle_label(20, Color(0.9, 0.96, 1.0))
-	exp_title.text = "❄  EXPEDITION CONTROL"
-	box.add_child(exp_title)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scroll)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 12)
+	scroll.add_child(content)
+
+	var hero := PanelContainer.new()
+	hero.add_theme_stylebox_override("panel", _idle_panel_style(Color("#17394a"), Color("#77a8b7")))
+	content.add_child(hero)
+	var hero_box := VBoxContainer.new()
+	hero_box.add_theme_constant_override("separation", 6)
+	hero.add_child(hero_box)
+	var hero_title := _idle_label(18, Color("#f4fbff"))
+	hero_title.text = "❄  THE GREAT WHITE TRAIL"
+	hero_box.add_child(hero_title)
+	idle_team_label = _idle_label(14, Color("#c4dce5"))
+	hero_box.add_child(idle_team_label)
 	idle_progress = ProgressBar.new()
+	idle_progress.custom_minimum_size = Vector2(0, 18)
 	idle_progress.max_value = 100
-	idle_progress.custom_minimum_size.y = 22
-	box.add_child(idle_progress)
-	idle_log_label = _idle_label(14, Color(0.72, 0.84, 0.9))
-	box.add_child(idle_log_label)
-	var kennel_title := _idle_label(20, Color(0.9, 0.96, 1.0))
-	kennel_title.text = "🏔  KENNEL HEADQUARTERS"
-	box.add_child(kennel_title)
-	idle_team_label = _idle_label(17, Color(0.78, 0.9, 0.96))
-	box.add_child(idle_team_label)
-	idle_breed_label = _idle_label(15, Color(1.0, 0.82, 0.53))
-	box.add_child(idle_breed_label)
-	_add_idle_button(box, "BUY SLED TEAM", _buy_idle_team)
-	_add_idle_button(box, "HIRE ANOTHER DOG", _buy_idle_dog)
-	_add_idle_button(box, "UPGRADE EXPEDITION", _buy_idle_upgrade)
-	_add_idle_button(box, "CHANGE BREED", _change_idle_breed)
-	_add_idle_button(box, "TRAIN MUSHER", _train_idle_team)
-	var footer := _idle_label(13, Color(0.58, 0.74, 0.82))
-	footer.text = "YOUR DOGS KEEP WORKING WHILE YOU ARE AWAY"
-	box.add_child(footer)
+	idle_progress.show_percentage = false
+	hero_box.add_child(idle_progress)
+	idle_log_label = _idle_label(12, Color("#b2d0db"))
+	hero_box.add_child(idle_log_label)
+	toast_label = _idle_label(13, Color("#ffda8b"))
+	hero_box.add_child(toast_label)
+
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 5)
+	content.add_child(tabs)
+	for tab in ["BASE", "KENNEL", "RESEARCH", "PRESTIGE"]:
+		var t := Button.new()
+		t.text = tab
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.custom_minimum_size.y = 44
+		t.add_theme_font_size_override("font_size", 11)
+		t.add_theme_stylebox_override("normal", _idle_button_style(Color("#173447"), Color("#527b8b")))
+		t.add_theme_stylebox_override("pressed", _idle_button_style(Color("#a56d38"), Color("#ffcf78")))
+		t.pressed.connect(func(): _select_idle_tab(tab))
+		tabs.add_child(t)
+		tab_buttons[tab] = t
+
+	station_income_label = _idle_label(15, Color("#d6eaf0"))
+	content.add_child(station_income_label)
+	var cards := VBoxContainer.new()
+	cards.name = "StationCards"
+	cards.add_theme_constant_override("separation", 10)
+	content.add_child(cards)
+	for i in range(4):
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", _idle_panel_style(Color("#102b3b"), Color("#3d7180")))
+		cards.add_child(card)
+		station_cards.append(card)
+		var row := VBoxContainer.new()
+		row.add_theme_constant_override("separation", 5)
+		card.add_child(row)
+		var name_label := _idle_label(17, Color("#f0f7fa"))
+		row.add_child(name_label)
+		var detail := _idle_label(12, Color("#a9c5d0"))
+		row.add_child(detail)
+		var button := Button.new()
+		button.custom_minimum_size.y = 54
+		button.add_theme_font_size_override("font_size", 14)
+		button.add_theme_color_override("font_color", Color("#fff6e8"))
+		button.add_theme_stylebox_override("normal", _idle_button_style(Color("#986334"), Color("#e6b66e")))
+		button.add_theme_stylebox_override("disabled", _idle_button_style(Color("#34434b"), Color("#52636a")))
+		button.pressed.connect(func(): _buy_station(i))
+		row.add_child(button)
+		station_upgrade_buttons.append(button)
+		row.set_meta("name_label", name_label)
+		row.set_meta("detail_label", detail)
+
+	var footer := _idle_label(11, Color("#829eaa"))
+	footer.text = "OFFLINE PROGRESS  •  UP TO 8 HOURS  •  YOUR PACK NEVER STOPS"
+	content.add_child(footer)
+	_select_idle_tab("BASE")
+
+func _select_idle_tab(tab: String) -> void:
+	active_tab = tab
+	for key in tab_buttons:
+		tab_buttons[key].modulate = Color("#ffd38b") if key == tab else Color("#c0d2d9")
+	var cards := get_tree().get_first_node_in_group("unused")
+	for i in range(4):
+		var card := station_cards[i]
+		var row := card.get_child(0) as VBoxContainer
+		var title := row.get_meta("name_label") as Label
+		var detail := row.get_meta("detail_label") as Label
+		var show := true
+		if tab == "BASE":
+			show = i == 0 or i == 3
+		elif tab == "KENNEL":
+			show = i == 1
+		elif tab == "RESEARCH":
+			show = i == 2
+		elif tab == "PRESTIGE":
+			show = i == 3
+		card.visible = show
+		if i == 0:
+			title.text = "🏁  EXPEDITION FLEET"
+			detail.text = "Dispatch sled teams to earn coins automatically."
+		elif i == 1:
+			title.text = "🐾  KENNEL & BREEDING"
+			detail.text = "More trained dogs means stronger teams."
+		elif i == 2:
+			title.text = "🔬  TRAIL RESEARCH"
+			detail.text = "Permanent efficiency upgrades for every expedition."
+		else:
+			title.text = "✨  AURORA LEGACY"
+			detail.text = "Reset your empire for permanent Aurora Shards."
+	if tab == "PRESTIGE":
+		toast_label.text = "LEGACY: %d SHARDS  •  PRESTIGE %d" % [prestige_shards, prestige_count]
+	else:
+		toast_label.text = "Select a station and reinvest your expedition profits."
 
 func _idle_panel_style(fill: Color, outline: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -813,17 +934,79 @@ func _format_number(value: int) -> String:
 func _refresh_idle_ui() -> void:
 	if not is_instance_valid(idle_wallet_label):
 		return
-	idle_wallet_label.text = "COINS  " + _format_number(wallet_coins)
-	idle_income_label.text = "+" + _format_number(int(_idle_income_per_second())) + " COINS / SECOND"
-	idle_team_label.text = "%d SLED TEAMS    /    %d DOGS" % [sled_teams, kennel_count]
-	idle_breed_label.text = "%s  •  %s" % [_breed_name(), _idle_breed_trait()]
+	idle_wallet_label.text = "🪙  " + _format_number(wallet_coins)
+	idle_income_label.text = "+" + _format_number(int(_idle_income_per_second())) + " COINS / SEC"
+	lifetime_label.text = "LIFETIME EARNED  " + _format_number(total_earned) + "     ✨ " + str(prestige_shards) + " AURORA"
+	idle_team_label.text = "%d ACTIVE TEAMS     •     %d DOGS     •     %s" % [sled_teams, kennel_count, _breed_name()]
 	idle_progress.value = expedition_progress * 100.0
-	idle_log_label.text = "AUTOMATIC EXPEDITIONS  •  TOTAL EARNED " + _format_number(total_earned)
-	idle_buttons[0].text = "BUY SLED TEAM  •  " + _format_number(_team_cost()) + " COINS"
-	idle_buttons[1].text = "HIRE DOG  •  " + _format_number(_dog_cost()) + " COINS"
-	idle_buttons[2].text = "UPGRADE EXPEDITION Lv.%d  •  %s COINS" % [upgrade_speed, _format_number(_upgrade_cost())]
-	idle_buttons[3].text = "CHANGE BREED  •  " + _breed_name()
-	idle_buttons[4].text = "TRAIN MUSHER Lv.%d  •  %s COINS" % [breed_training, _format_number(int(60.0 * pow(1.42, breed_training)))]
+	idle_log_label.text = "EXPEDITION IN PROGRESS     " + str(int(expedition_progress * 100.0)) + "%"
+	station_income_label.text = "EMPIRE PRODUCTION   +" + _format_number(int(_idle_income_per_second())) + " / SECOND"
+	var names := ["EXPEDITION FLEET", "KENNEL & BREEDING", "TRAIL RESEARCH", "AURORA LEGACY"]
+	var icons := ["🏁", "🐾", "🔬", "✨"]
+	for i in range(4):
+		var level := station_levels[i]
+		var cost := _station_cost(i)
+		var btn := station_upgrade_buttons[i]
+		if i == 0:
+			btn.text = "EXPAND FLEET  •  Lv.%d  •  %s COINS" % [level, _format_number(cost)]
+			btn.disabled = wallet_coins < cost
+		elif i == 1:
+			btn.text = "HIRE DOGS  •  Lv.%d  •  %s COINS" % [level, _format_number(cost)]
+			btn.disabled = wallet_coins < cost
+		elif i == 2:
+			btn.text = "RESEARCH  •  Lv.%d  •  %s COINS" % [level, _format_number(cost)]
+			btn.disabled = wallet_coins < cost
+		else:
+			var can_prestige := total_earned >= 100000 * int(pow(5.0, float(prestige_count)))
+			btn.text = "RESTART FOR AURORA SHARDS" if can_prestige else "NEED " + _format_number(100000 * int(pow(5.0, float(prestige_count)))) + " LIFETIME COINS"
+			btn.disabled = not can_prestige
+
+func _station_cost(index: int) -> int:
+	if index == 0:
+		return int(round(100.0 * pow(1.62, float(station_levels[0] - 1))))
+	if index == 1:
+		return int(round(40.0 * pow(1.34, float(station_levels[1]))))
+	if index == 2:
+		return int(round(250.0 * pow(1.72, float(station_levels[2]))))
+	return 0
+
+func _buy_station(index: int) -> void:
+	if index == 3:
+		_prestige_reset()
+		return
+	var cost := _station_cost(index)
+	if wallet_coins < cost:
+		toast_label.text = "Not enough coins. Let the pack run a little longer!"
+		return
+	wallet_coins -= cost
+	station_levels[index] += 1
+	if index == 0:
+		sled_teams += 1
+	elif index == 1:
+		kennel_count += 2
+	else:
+		upgrade_speed += 1
+	_save_progress()
+	_refresh_idle_ui()
+	toast_label.text = "UPGRADE COMPLETE! Your whole empire is stronger."
+
+func _prestige_reset() -> void:
+	var threshold := 100000 * int(pow(5.0, float(prestige_count)))
+	if total_earned < threshold:
+		return
+	var shards := maxi(1, int(floor(sqrt(float(total_earned) / float(threshold)))))
+	prestige_shards += shards
+	prestige_count += 1
+	wallet_coins = 0
+	sled_teams = 1
+	kennel_count = 4
+	upgrade_speed = 0
+	breed_training = 0
+	station_levels = [1, 0, 0, 0]
+	total_earned = 0
+	_save_progress()
+	_refresh_idle_ui()
+	toast_label.text = "A NEW AURORA AGE! +%d SHARDS. PERMANENT BONUS UNLOCKED." % shards
 
 func _buy_idle_team() -> void:
 	var cost := _team_cost()
