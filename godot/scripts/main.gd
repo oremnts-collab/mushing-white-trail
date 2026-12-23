@@ -90,7 +90,7 @@ func _process(delta: float) -> void:
 		var road_bob := sin(elapsed * 17.0) * 0.018 + sin(elapsed * 31.0) * 0.006
 		var hit_bob := sin(elapsed * 48.0) * impact_shake * 0.075
 		camera.position = Vector3(sled.position.x, 2.18 + road_bob + hit_bob, 3.85)
-		camera.rotation_degrees = Vector3(15.0 + sin(elapsed * 11.0) * 0.35 + impact_shake * 1.8, 0.0, sled.rotation.z * 24.0 + sin(elapsed * 39.0) * impact_shake * 1.5)
+		camera.rotation_degrees = Vector3(-19.0 + sin(elapsed * 11.0) * 0.35 + impact_shake * 1.8, 0.0, sled.rotation.z * 24.0 + sin(elapsed * 39.0) * impact_shake * 1.5)
 		camera.fov = lerpf(camera.fov, 78.0 + minf(speed * 0.22, 5.0), delta * 1.8)
 	_animate_dogs()
 	_update_track(delta)
@@ -182,7 +182,7 @@ func _build_world() -> void:
 	camera = Camera3D.new()
 	# First-person musher view: mounted just behind the sled basket, looking over the dogs.
 	camera.position = Vector3(0.0, 2.18, 3.85)
-	camera.rotation_degrees = Vector3(15.0, 0.0, 0.0)
+	camera.rotation_degrees = Vector3(-19.0, 0.0, 0.0)
 	camera.fov = 78.0
 	add_child(camera)
 	camera.current = true
