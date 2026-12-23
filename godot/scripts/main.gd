@@ -274,38 +274,35 @@ func _build_dog(parent: Node3D, at: Vector3, coat: Color) -> void:
 	var dog := Node3D.new()
 	dog.position = at
 	parent.add_child(dog)
-	var dark_coat := coat.darkened(0.28)
-	var cream := coat.lightened(0.30)
-	# Long athletic body, deep chest and raised shoulder.
-	_add_sphere_to(dog, Vector3(0.0, 0.48, 0.02), Vector3(0.34, 0.34, 0.62), coat)
-	_add_sphere_to(dog, Vector3(0.0, 0.52, -0.22), Vector3(0.30, 0.34, 0.34), cream)
-	_add_sphere_to(dog, Vector3(0.0, 0.68, -0.38), Vector3(0.23, 0.24, 0.28), coat)
-	# Neck, shaped head, muzzle and nose point down the trail (-Z).
-	_add_sphere_to(dog, Vector3(0.0, 0.68, -0.48), Vector3(0.22, 0.24, 0.30), coat)
-	_add_sphere_to(dog, Vector3(0.0, 0.58, -0.69), Vector3(0.16, 0.13, 0.23), cream)
-	_add_sphere_to(dog, Vector3(0.0, 0.60, -0.88), Vector3(0.075, 0.065, 0.075), Color(0.10, 0.09, 0.09))
-	# Alert ears and eyes on both sides of the head.
+	var dark_coat := coat.darkened(0.32)
+	var light_coat := coat.lightened(0.24)
+	_add_sphere_to(dog, Vector3(0.0, 0.49, 0.04), Vector3(0.31, 0.31, 0.61), coat)
+	_add_sphere_to(dog, Vector3(0.0, 0.51, -0.29), Vector3(0.29, 0.34, 0.34), light_coat)
+	_add_sphere_to(dog, Vector3(0.0, 0.47, 0.37), Vector3(0.29, 0.29, 0.30), dark_coat)
+	_add_sphere_to(dog, Vector3(0.0, 0.69, -0.39), Vector3(0.22, 0.24, 0.27), coat)
+	_add_sphere_to(dog, Vector3(0.0, 0.68, -0.55), Vector3(0.19, 0.20, 0.24), coat)
+	_add_sphere_to(dog, Vector3(0.0, 0.57, -0.73), Vector3(0.14, 0.115, 0.22), light_coat)
+	_add_sphere_to(dog, Vector3(0.0, 0.59, -0.91), Vector3(0.07, 0.055, 0.07), Color(0.08, 0.07, 0.07))
 	for side in [-1.0, 1.0]:
-		_add_cone_to(dog, Vector3(side * 0.145, 0.91, -0.43), Vector3(0.095, 0.27, 0.095), dark_coat)
-		_add_sphere_to(dog, Vector3(side * 0.205, 0.70, -0.56), Vector3(0.045, 0.052, 0.045), Color(0.055, 0.045, 0.035))
-		_add_sphere_to(dog, Vector3(side * 0.235, 0.71, -0.57), Vector3(0.014, 0.018, 0.014), Color(0.92, 0.82, 0.57))
-	# Four articulated legs with paws, not two blocky stumps.
+		_add_cone_to(dog, Vector3(side * 0.14, 0.91, -0.49), Vector3(0.085, 0.25, 0.085), dark_coat)
+		_add_sphere_to(dog, Vector3(side * 0.19, 0.71, -0.65), Vector3(0.038, 0.045, 0.032), Color(0.045, 0.035, 0.025))
+		_add_sphere_to(dog, Vector3(side * 0.205, 0.72, -0.67), Vector3(0.012, 0.014, 0.012), Color(0.96, 0.83, 0.58))
 	for side in [-1.0, 1.0]:
 		for fore in [true, false]:
 			var leg := Node3D.new()
-			leg.position = Vector3(side * 0.205, 0.37, -0.28 if fore else 0.39)
+			leg.position = Vector3(side * 0.205, 0.38, -0.29 if fore else 0.39)
 			dog.add_child(leg)
-			_add_rod_to(leg, Vector3.ZERO, Vector3(0.0, -0.25, 0.015), 0.065, dark_coat)
-			_add_sphere_to(leg, Vector3(0.0, -0.27, -0.015), Vector3(0.075, 0.055, 0.105), cream)
+			_add_rod_to(leg, Vector3.ZERO, Vector3(0.0, -0.19, 0.015), 0.075, dark_coat)
+			_add_sphere_to(leg, Vector3(0.0, -0.20, 0.015), Vector3(0.073, 0.075, 0.075), coat)
+			_add_rod_to(leg, Vector3(0.0, -0.20, 0.015), Vector3(0.0, -0.40, -0.035), 0.047, dark_coat)
+			_add_sphere_to(leg, Vector3(0.0, -0.41, -0.07), Vector3(0.085, 0.05, 0.12), light_coat)
 			dog_legs.append({"node": leg, "phase": randf() * TAU + (0.0 if fore else PI)})
-	# Tail, visible above the hindquarters.
-	_add_rod_to(dog, Vector3(0.0, 0.62, 0.48), Vector3(0.0, 0.79, 0.76), 0.065, dark_coat)
-	# Properly readable working harness: back pad, chest strap and side traces.
-	_add_box_to(dog, Vector3(0.24, 0.075, 0.42), Vector3(0.0, 0.77, 0.02), Color(0.32, 0.13, 0.075))
-	_add_rod_to(dog, Vector3(-0.23, 0.62, -0.34), Vector3(0.23, 0.62, -0.34), 0.035, Color(0.18, 0.10, 0.065))
+	_add_rod_to(dog, Vector3(0.0, 0.62, 0.48), Vector3(0.0, 0.82, 0.78), 0.075, dark_coat)
+	_add_sphere_to(dog, Vector3(0.0, 0.81, 0.77), Vector3(0.085, 0.09, 0.12), light_coat)
+	_add_box_to(dog, Vector3(0.27, 0.07, 0.43), Vector3(0.0, 0.78, 0.02), Color(0.28, 0.12, 0.065))
+	_add_rod_to(dog, Vector3(-0.22, 0.67, -0.37), Vector3(0.22, 0.67, -0.37), 0.035, Color(0.15, 0.09, 0.055))
 	for side in [-1.0, 1.0]:
-		_add_rod_to(dog, Vector3(side * 0.19, 0.68, 0.16), Vector3(side * 0.23, 0.47, -0.48), 0.026, Color(0.20, 0.11, 0.07))
-
+		_add_rod_to(dog, Vector3(side * 0.19, 0.69, -0.04), Vector3(side * 0.23, 0.47, -0.48), 0.028, Color(0.18, 0.10, 0.06))
 func _animate_dogs() -> void:
 	for leg_data in dog_legs:
 		var leg: Node3D = leg_data["node"]
@@ -539,6 +536,14 @@ func _build_hud() -> void:
 	distance_label.add_theme_font_size_override("font_size", 26)
 	distance_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.58))
 	box.add_child(distance_label)
+	score_label = Label.new()
+	score_label.add_theme_font_size_override("font_size", 20)
+	score_label.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+	box.add_child(score_label)
+	combo_label = Label.new()
+	combo_label.add_theme_font_size_override("font_size", 16)
+	combo_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.28))
+	box.add_child(combo_label)
 	coins_label = Label.new()
 	coins_label.add_theme_font_size_override("font_size", 17)
 	coins_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.25))
@@ -593,6 +598,7 @@ func _load_progress() -> void:
 	if cfg.load("user://mushing_save.cfg") == OK:
 		wallet_coins = int(cfg.get_value("career", "coins", 0))
 		best_distance = int(cfg.get_value("career", "best", 0))
+		best_score = int(cfg.get_value("career", "best_score", 0))
 		upgrade_speed = int(cfg.get_value("upgrades", "speed", 0))
 		upgrade_lives = int(cfg.get_value("upgrades", "lives", 0))
 		upgrade_coin_bonus = int(cfg.get_value("upgrades", "coin_bonus", 0))
@@ -601,6 +607,7 @@ func _save_progress() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("career", "coins", wallet_coins)
 	cfg.set_value("career", "best", best_distance)
+	cfg.set_value("career", "best_score", best_score)
 	cfg.set_value("upgrades", "speed", upgrade_speed)
 	cfg.set_value("upgrades", "lives", upgrade_lives)
 	cfg.set_value("upgrades", "coin_bonus", upgrade_coin_bonus)
@@ -678,7 +685,7 @@ func _show_menu(screen: String) -> void:
 	for child in menu_box.get_children():
 		if child is Button:
 			child.visible = false
-	menu_status.text = "MUSHING  /  WHITE TRAIL\n\nBEST RUN  %d m\nWALLET  %d COINS" % [best_distance, wallet_coins]
+	menu_status.text = "MUSHING  /  WHITE TRAIL\n\nBEST RUN  %d m\nBEST SCORE  %d pts\nWALLET  %d COINS" % [best_distance, best_score, wallet_coins]
 	if screen == "main":
 		menu_box.get_node("BackButton").visible = false
 		menu_box.get_child(2).visible = true
@@ -726,6 +733,9 @@ func _start_run() -> void:
 	hazards.clear()
 	distance = 0.0
 	coins = 0
+	score = 0
+	combo = 0
+	combo_timer = 0.0
 	lives = 3 + upgrade_lives
 	lane = 1
 	speed = 13.0 + float(upgrade_speed) * 0.7
@@ -764,6 +774,10 @@ func _add_touch_button(layer: CanvasLayer, caption: String, left_edge: float, ri
 func _update_hud() -> void:
 	if is_instance_valid(distance_label):
 		distance_label.text = "%05d m" % int(distance)
+	if is_instance_valid(score_label):
+		score_label.text = "SCORE  %07d" % score
+	if is_instance_valid(combo_label):
+		combo_label.text = ("STYLE COMBO  x%d" % mini(5, 1 + int(combo / 3))) if combo > 1 else "BUILD YOUR COMBO"
 		coins_label.text = "COINS  %03d" % (coins * (1 + upgrade_coin_bonus))
 		lives_label.text = "SLED  " + "♥".repeat(lives) + "♡".repeat(maxi(0, 3 + upgrade_lives - lives))
 	if is_instance_valid(hint_label) and not run_over:
