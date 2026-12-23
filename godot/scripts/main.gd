@@ -50,6 +50,10 @@ var menu_status: Label
 var upgrade_status: Label
 var run_button: Button
 var current_screen := "main"
+var kennel_count := 4
+var kennel_breed := 0
+var food_level := 1
+var breed_training := 0
 
 func _ready() -> void:
 	randomize()
@@ -482,7 +486,7 @@ func _update_hazards(delta: float) -> void:
 				if kind == "ramp" and int(item["lane"]) == lane:
 					if jump_time <= 0.0 and slide_time <= 0.0:
 						jump_time = 1.25
-						_award_points(250, "BIG AIR")
+						_award_points(250 + (100 if kennel_breed == 2 else 0), "BIG AIR")
 				elif kind == "rival":
 					var lane_gap := absi(lane - int(item["lane"]))
 					if lane_gap == 1:
@@ -502,7 +506,7 @@ func _hit_obstacle() -> void:
 func _end_run() -> void:
 	run_over = true
 	game_started = false
-	wallet_coins += coins * (1 + upgrade_coin_bonus)
+	wallet_coins += coins * (1 + upgrade_coin_bonus + int(food_level / 3))
 	best_distance = maxi(best_distance, int(distance))
 	best_score = maxi(best_score, score)
 	_save_progress()
@@ -611,6 +615,10 @@ func _load_progress() -> void:
 		upgrade_speed = int(cfg.get_value("upgrades", "speed", 0))
 		upgrade_lives = int(cfg.get_value("upgrades", "lives", 0))
 		upgrade_coin_bonus = int(cfg.get_value("upgrades", "coin_bonus", 0))
+		kennel_count = clampi(int(cfg.get_value("kennel", "count", 4)), 4, 8)
+		kennel_breed = clampi(int(cfg.get_value("kennel", "breed", 0)), 0, 2)
+		food_level = clampi(int(cfg.get_value("kennel", "food", 1)), 1, 5)
+		breed_training = clampi(int(cfg.get_value("kennel", "training", 0)), 0, 10)
 
 func _save_progress() -> void:
 	var cfg := ConfigFile.new()
@@ -620,6 +628,10 @@ func _save_progress() -> void:
 	cfg.set_value("upgrades", "speed", upgrade_speed)
 	cfg.set_value("upgrades", "lives", upgrade_lives)
 	cfg.set_value("upgrades", "coin_bonus", upgrade_coin_bonus)
+	cfg.set_value("kennel", "count", kennel_count)
+	cfg.set_value("kennel", "breed", kennel_breed)
+	cfg.set_value("kennel", "food", food_level)
+	cfg.set_value("kennel", "training", breed_training)
 	cfg.save("user://mushing_save.cfg")
 
 func _build_menu() -> void:
@@ -675,6 +687,18 @@ func _build_menu() -> void:
 	var upgrade_coin_btn := _menu_button("COIN HARNESS  •  100 COINS")
 	upgrade_coin_btn.pressed.connect(func(): _buy_upgrade("coin"))
 	menu_box.add_child(upgrade_coin_btn)
+	var dog_btn := _menu_button("ADD DOG  •  40 COINS")
+	dog_btn.pressed.connect(_add_kennel_dog)
+	menu_box.add_child(dog_btn)
+	var breed_btn := _menu_button("CHANGE BREED")
+	breed_btn.pressed.connect(_cycle_breed)
+	menu_box.add_child(breed_btn)
+	var food_btn := _menu_button("FEED TEAM  •  15 COINS")
+	food_btn.pressed.connect(_feed_team)
+	menu_box.add_child(food_btn)
+	var train_btn := _menu_button("TRAIN BREED SKILL  •  30 COINS")
+	train_btn.pressed.connect(_train_breed)
+	menu_box.add_child(train_btn)
 	_show_menu("main")
 
 func _menu_button(caption: String) -> Button:
@@ -708,12 +732,58 @@ func _show_menu(screen: String) -> void:
 		menu_box.get_child(5).visible = true
 		menu_box.get_child(6).visible = true
 		menu_box.get_child(7).visible = true
-		upgrade_status.text = "SLED RUNNERS Lv.%d   •   EXTRA HEART Lv.%d\nCOIN HARNESS Lv.%d" % [upgrade_speed, upgrade_lives, upgrade_coin_bonus]
+		for i in range(8, menu_box.get_child_count()):
+			menu_box.get_child(i).visible = true
+		menu_box.get_child(8).text = "ADD DOG  •  40 COINS  •  %d/8" % kennel_count
+		menu_box.get_child(8).disabled = kennel_count >= 8
+		menu_box.get_child(9).text = "BREED: %s  •  CHANGE" % _breed_name()
+		menu_box.get_child(10).text = "FEED TEAM  •  15 COINS  •  Lv.%d" % food_level
+		menu_box.get_child(11).text = "TRAIN SKILL  •  30 COINS  •  Lv.%d" % breed_training
+		upgrade_status.text = "KENNEL %d DOGS  •  %s\n%s" % [kennel_count, _breed_name(), _breed_trait()]
 		menu_box.get_child(5).text = "SLED RUNNERS  •  50 COINS  •  Lv.%d" % upgrade_speed
 		menu_box.get_child(6).text = "EXTRA HEART  •  75 COINS  •  Lv.%d/3" % upgrade_lives
 		menu_box.get_child(7).text = "COIN HARNESS  •  100 COINS  •  Lv.%d/5" % upgrade_coin_bonus
 		menu_box.get_child(6).disabled = upgrade_lives >= 3
 		menu_box.get_child(7).disabled = upgrade_coin_bonus >= 5
+
+
+func _breed_name() -> String:
+	return ["SIBERIAN HUSKY", "EUROHOUND", "ALASKAN MALAMUTE"][kennel_breed]
+
+func _breed_trait() -> String:
+	return ["ENDURANCE: +1 HEART", "SPEED: +0.65 RUN SPEED", "POWER: +100 JUMP POINTS"][kennel_breed]
+
+func _add_kennel_dog() -> void:
+	if kennel_count >= 8 or wallet_coins < 40:
+		upgrade_status.text = "NEED 40 COINS  •  TEAM MAXIMUM 8"
+		return
+	wallet_coins -= 40
+	kennel_count += 1
+	_save_progress()
+	_show_menu("upgrades")
+
+func _cycle_breed() -> void:
+	kennel_breed = (kennel_breed + 1) % 3
+	_save_progress()
+	_show_menu("upgrades")
+
+func _feed_team() -> void:
+	if food_level >= 5 or wallet_coins < 15:
+		upgrade_status.text = "NEED 15 COINS  •  FOOD MAX Lv.5"
+		return
+	wallet_coins -= 15
+	food_level += 1
+	_save_progress()
+	_show_menu("upgrades")
+
+func _train_breed() -> void:
+	if breed_training >= 10 or wallet_coins < 30:
+		upgrade_status.text = "NEED 30 COINS  •  SKILL MAX Lv.10"
+		return
+	wallet_coins -= 30
+	breed_training += 1
+	_save_progress()
+	_show_menu("upgrades")
 
 func _buy_upgrade(kind: String) -> void:
 	var cost := 50
@@ -745,9 +815,9 @@ func _start_run() -> void:
 	score = 0
 	combo = 0
 	combo_timer = 0.0
-	lives = 3 + upgrade_lives
+	lives = 3 + upgrade_lives + (1 if kennel_breed == 0 else 0)
 	lane = 1
-	speed = 13.0 + float(upgrade_speed) * 0.7
+	speed = 13.0 + float(upgrade_speed) * 0.7 + float(breed_training) * 0.18 + float(kennel_count - 4) * 0.12 + (0.65 if kennel_breed == 1 else 0.0)
 	jump_time = 0.0
 	slide_time = 0.0
 	spawn_timer = 2.0
@@ -787,7 +857,7 @@ func _update_hud() -> void:
 		score_label.text = "SCORE  %07d" % score
 	if is_instance_valid(combo_label):
 		combo_label.text = ("STYLE COMBO  x%d" % mini(5, 1 + int(combo / 3))) if combo > 1 else "BUILD YOUR COMBO"
-		coins_label.text = "COINS  %03d" % (coins * (1 + upgrade_coin_bonus))
+		coins_label.text = "COINS  %03d" % (coins * (1 + upgrade_coin_bonus + int(food_level / 3)))
 		lives_label.text = "SLED  " + "♥".repeat(lives) + "♡".repeat(maxi(0, 3 + upgrade_lives - lives))
 	if is_instance_valid(hint_label) and not run_over:
 		if jump_time > 0.0:
