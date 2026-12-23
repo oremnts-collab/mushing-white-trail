@@ -662,7 +662,7 @@ func _save_progress() -> void:
 	cfg.save("user://mushing_save.cfg")
 
 func _idle_income_per_second() -> float:
-	var breed_bonus := [1.10, 1.18, 1.12][kennel_breed]
+	var breed_bonus: float = [1.10, 1.18, 1.12][kennel_breed]
 	return float(sled_teams) * (1.0 + float(kennel_count) * 0.22) * breed_bonus * (1.0 + float(upgrade_speed) * 0.12 + float(breed_training) * 0.10)
 
 func _apply_offline_earnings() -> void:
