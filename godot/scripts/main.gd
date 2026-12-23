@@ -86,7 +86,7 @@ func _process(delta: float) -> void:
 		var road_bob := sin(elapsed * 17.0) * 0.018 + sin(elapsed * 31.0) * 0.006
 		var hit_bob := sin(elapsed * 48.0) * impact_shake * 0.075
 		camera.position = Vector3(sled.position.x, 2.18 + road_bob + hit_bob, 3.85)
-		camera.rotation_degrees = Vector3(-9.0 + sin(elapsed * 11.0) * 0.35 + impact_shake * 1.8, 0.0, sled.rotation.z * 24.0 + sin(elapsed * 39.0) * impact_shake * 1.5)
+		camera.rotation_degrees = Vector3(15.0 + sin(elapsed * 11.0) * 0.35 + impact_shake * 1.8, 0.0, sled.rotation.z * 24.0 + sin(elapsed * 39.0) * impact_shake * 1.5)
 		camera.fov = lerpf(camera.fov, 78.0 + minf(speed * 0.22, 5.0), delta * 1.8)
 	_animate_dogs()
 	_update_track(delta)
@@ -178,7 +178,7 @@ func _build_world() -> void:
 	camera = Camera3D.new()
 	# First-person musher view: mounted just behind the sled basket, looking over the dogs.
 	camera.position = Vector3(0.0, 2.18, 3.85)
-	camera.rotation_degrees = Vector3(-9.0, 0.0, 0.0)
+	camera.rotation_degrees = Vector3(15.0, 0.0, 0.0)
 	camera.fov = 78.0
 	add_child(camera)
 	camera.current = true
@@ -569,6 +569,15 @@ func _build_hud() -> void:
 	_add_touch_button(layer, "▶", 0.25, 0.46, func(): _change_lane(1))
 	_add_touch_button(layer, "JUMP", 0.54, 0.76, _jump)
 	_add_touch_button(layer, "SLIDE", 0.78, 0.98, _slide)
+	var menu_btn := Button.new()
+	menu_btn.text = "MENU"
+	menu_btn.anchor_left = 0.78
+	menu_btn.anchor_right = 0.98
+	menu_btn.anchor_top = 0.02
+	menu_btn.anchor_bottom = 0.02
+	menu_btn.offset_bottom = 48
+	menu_btn.pressed.connect(func(): _show_menu("main"))
+	layer.add_child(menu_btn)
 	message_label = Label.new()
 	message_label.visible = false
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
