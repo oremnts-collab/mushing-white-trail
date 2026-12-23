@@ -22,8 +22,8 @@ var track_segments: Array[Node3D] = []
 var hazards: Array[Dictionary] = []
 var sled: Node3D
 var camera: Camera3D
-var snowfall: CPUParticles3D
-var sled_spray: CPUParticles3D
+var snowfall: GPUParticles3D
+var sled_spray: GPUParticles3D
 var impact_shake := 0.0
 var distance_label: Label
 var coins_label: Label
@@ -192,7 +192,7 @@ func _build_world() -> void:
 
 func _build_snowfall() -> void:
 	# A camera-following curtain of fine snow gives the trail real depth and speed.
-	snowfall = CPUParticles3D.new()
+	snowfall = GPUParticles3D.new()
 	snowfall.name = "WindDrivenSnow"
 	snowfall.amount = 420
 	snowfall.lifetime = 5.5
@@ -224,7 +224,7 @@ func _build_snowfall() -> void:
 
 func _build_sled_spray() -> void:
 	# Low powder spray from the runners, kept lightweight for Android.
-	sled_spray = CPUParticles3D.new()
+	sled_spray = GPUParticles3D.new()
 	sled_spray.name = "RunnerPowder"
 	sled_spray.amount = 72
 	sled_spray.lifetime = 1.15
