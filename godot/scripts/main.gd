@@ -69,6 +69,7 @@ var total_earned := 0
 var station_levels: Array[int] = [1, 0, 0, 0]
 var prestige_shards := 0
 var prestige_count := 0
+var prestige_progress_earned := 0
 var active_tab := "BASE"
 var station_income_label: Label
 var prestige_label: Label
@@ -97,6 +98,7 @@ func _process(delta: float) -> void:
 			if earned > 0:
 				wallet_coins += earned
 				total_earned += earned
+				prestige_progress_earned += earned
 				_save_progress()
 			_refresh_idle_ui()
 		return
@@ -660,6 +662,7 @@ func _load_progress() -> void:
 		last_seen_unix = int(cfg.get_value("idle", "last_seen", 0))
 		prestige_shards = int(cfg.get_value("idle", "prestige_shards", 0))
 		prestige_count = int(cfg.get_value("idle", "prestige_count", 0))
+		prestige_progress_earned = int(cfg.get_value("idle", "prestige_progress_earned", 0))
 		var saved_levels: Array = cfg.get_value("idle", "station_levels", [1, 0, 0, 0])
 		station_levels = [1, 0, 0, 0]
 		for i in range(mini(4, saved_levels.size())):
@@ -679,6 +682,7 @@ func _save_progress() -> void:
 	cfg.set_value("idle", "last_seen", int(Time.get_unix_time_from_system()))
 	cfg.set_value("idle", "prestige_shards", prestige_shards)
 	cfg.set_value("idle", "prestige_count", prestige_count)
+	cfg.set_value("idle", "prestige_progress_earned", prestige_progress_earned)
 	cfg.set_value("idle", "station_levels", station_levels)
 	cfg.save("user://mushing_save.cfg")
 
@@ -696,6 +700,7 @@ func _apply_offline_earnings() -> void:
 	var earned := int(floor(_idle_income_per_second() * float(away) * 0.5))
 	wallet_coins += earned
 	total_earned += earned
+	prestige_progress_earned += earned
 
 func _team_cost() -> int:
 	return int(round(100.0 * pow(1.62, float(sled_teams - 1))))
@@ -835,8 +840,7 @@ func _select_idle_tab(tab: String) -> void:
 	active_tab = tab
 	for key in tab_buttons:
 		tab_buttons[key].modulate = Color("#ffd38b") if key == tab else Color("#c0d2d9")
-	var cards := get_tree().get_first_node_in_group("unused")
-	for i in range(4):
+		for i in range(4):
 		var card := station_cards[i]
 		var row := card.get_child(0) as VBoxContainer
 		var title := row.get_meta("name_label") as Label
@@ -957,8 +961,8 @@ func _refresh_idle_ui() -> void:
 			btn.text = "RESEARCH  •  Lv.%d  •  %s COINS" % [level, _format_number(cost)]
 			btn.disabled = wallet_coins < cost
 		else:
-			var can_prestige := total_earned >= 100000 * int(pow(5.0, float(prestige_count)))
-			btn.text = "RESTART FOR AURORA SHARDS" if can_prestige else "NEED " + _format_number(100000 * int(pow(5.0, float(prestige_count)))) + " LIFETIME COINS"
+			var can_prestige := prestige_progress_earned >= 100000 * int(pow(5.0, float(prestige_count)))
+			btn.text = "RESTART FOR AURORA SHARDS" if can_prestige else "NEED " + _format_number(100000 * int(pow(5.0, float(prestige_count)))) + " RUN COINS"
 			btn.disabled = not can_prestige
 
 func _station_cost(index: int) -> int:
@@ -992,9 +996,9 @@ func _buy_station(index: int) -> void:
 
 func _prestige_reset() -> void:
 	var threshold := 100000 * int(pow(5.0, float(prestige_count)))
-	if total_earned < threshold:
+	if prestige_progress_earned < threshold:
 		return
-	var shards := maxi(1, int(floor(sqrt(float(total_earned) / float(threshold)))))
+	var shards := maxi(1, int(floor(sqrt(float(prestige_progress_earned) / float(threshold)))))
 	prestige_shards += shards
 	prestige_count += 1
 	wallet_coins = 0
@@ -1003,7 +1007,7 @@ func _prestige_reset() -> void:
 	upgrade_speed = 0
 	breed_training = 0
 	station_levels = [1, 0, 0, 0]
-	total_earned = 0
+	prestige_progress_earned = 0
 	_save_progress()
 	_refresh_idle_ui()
 	toast_label.text = "A NEW AURORA AGE! +%d SHARDS. PERMANENT BONUS UNLOCKED." % shards
