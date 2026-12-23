@@ -54,19 +54,40 @@ var kennel_count := 4
 var kennel_breed := 0
 var food_level := 1
 var breed_training := 0
+var idle_mode := true
+var sled_teams := 1
+var expedition_progress := 0.0
+var idle_wallet_label: Label
+var idle_income_label: Label
+var idle_team_label: Label
+var idle_breed_label: Label
+var idle_progress: ProgressBar
+var idle_log_label: Label
+var idle_buttons: Array[Button] = []
+var last_seen_unix := 0
+var total_earned := 0
 
 func _ready() -> void:
 	randomize()
-	_build_world()
 	_load_progress()
-	_build_sled()
-	_build_hud()
-	_spawn_track()
-	_update_lane_target()
-	_build_menu()
-	_show_menu("main")
+	_apply_offline_earnings()
+	_build_idle_ui()
+	_refresh_idle_ui()
+	_save_progress()
 
 func _process(delta: float) -> void:
+	if idle_mode:
+		expedition_progress += delta
+		if expedition_progress >= 1.0:
+			var seconds := int(expedition_progress)
+			expedition_progress -= float(seconds)
+			var earned := int(floor(_idle_income_per_second() * float(seconds)))
+			if earned > 0:
+				wallet_coins += earned
+				total_earned += earned
+				_save_progress()
+			_refresh_idle_ui()
+		return
 	if run_over or not game_started:
 		return
 	elapsed += delta
@@ -619,12 +640,12 @@ func _load_progress() -> void:
 		best_distance = int(cfg.get_value("career", "best", 0))
 		best_score = int(cfg.get_value("career", "best_score", 0))
 		upgrade_speed = int(cfg.get_value("upgrades", "speed", 0))
-		upgrade_lives = int(cfg.get_value("upgrades", "lives", 0))
-		upgrade_coin_bonus = int(cfg.get_value("upgrades", "coin_bonus", 0))
-		kennel_count = clampi(int(cfg.get_value("kennel", "count", 4)), 4, 8)
-		kennel_breed = clampi(int(cfg.get_value("kennel", "breed", 0)), 0, 2)
-		food_level = clampi(int(cfg.get_value("kennel", "food", 1)), 1, 5)
-		breed_training = clampi(int(cfg.get_value("kennel", "training", 0)), 0, 10)
+		kennel_count = maxi(4, int(cfg.get_value("kennel", "count", 4)))
+		kennel_breed = posmod(int(cfg.get_value("kennel", "breed", 0)), 3)
+		breed_training = maxi(0, int(cfg.get_value("kennel", "training", 0)))
+		sled_teams = maxi(1, int(cfg.get_value("idle", "teams", 1)))
+		total_earned = int(cfg.get_value("idle", "total_earned", 0))
+		last_seen_unix = int(cfg.get_value("idle", "last_seen", 0))
 
 func _save_progress() -> void:
 	var cfg := ConfigFile.new()
@@ -632,13 +653,177 @@ func _save_progress() -> void:
 	cfg.set_value("career", "best", best_distance)
 	cfg.set_value("career", "best_score", best_score)
 	cfg.set_value("upgrades", "speed", upgrade_speed)
-	cfg.set_value("upgrades", "lives", upgrade_lives)
-	cfg.set_value("upgrades", "coin_bonus", upgrade_coin_bonus)
 	cfg.set_value("kennel", "count", kennel_count)
 	cfg.set_value("kennel", "breed", kennel_breed)
-	cfg.set_value("kennel", "food", food_level)
 	cfg.set_value("kennel", "training", breed_training)
+	cfg.set_value("idle", "teams", sled_teams)
+	cfg.set_value("idle", "total_earned", total_earned)
+	cfg.set_value("idle", "last_seen", int(Time.get_unix_time_from_system()))
 	cfg.save("user://mushing_save.cfg")
+
+func _idle_income_per_second() -> float:
+	var breed_bonus := [1.10, 1.18, 1.12][kennel_breed]
+	return float(sled_teams) * (1.0 + float(kennel_count) * 0.22) * breed_bonus * (1.0 + float(upgrade_speed) * 0.12 + float(breed_training) * 0.10)
+
+func _apply_offline_earnings() -> void:
+	if last_seen_unix <= 0:
+		return
+	var away := clampi(int(Time.get_unix_time_from_system()) - last_seen_unix, 0, 28800)
+	var earned := int(floor(_idle_income_per_second() * float(away) * 0.5))
+	wallet_coins += earned
+	total_earned += earned
+
+func _team_cost() -> int:
+	return int(round(100.0 * pow(1.62, float(sled_teams - 1))))
+
+func _dog_cost() -> int:
+	return int(round(25.0 * pow(1.24, float(kennel_count - 4))))
+
+func _upgrade_cost() -> int:
+	return int(round(75.0 * pow(1.48, float(upgrade_speed))))
+
+func _build_idle_ui() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0.035, 0.075, 0.105)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_left = 12
+	scroll.offset_right = -12
+	scroll.offset_top = 18
+	scroll.offset_bottom = -18
+	layer.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 12)
+	scroll.add_child(box)
+	var title := _idle_label(25, Color(0.9, 0.96, 1.0))
+	title.text = "MUSHING / WHITE TRAIL"
+	box.add_child(title)
+	var subtitle := _idle_label(14, Color(0.6, 0.78, 0.88))
+	subtitle.text = "IDLE KENNEL COMPANY"
+	box.add_child(subtitle)
+	idle_wallet_label = _idle_label(27, Color(1.0, 0.82, 0.35))
+	box.add_child(idle_wallet_label)
+	idle_income_label = _idle_label(16, Color(0.73, 0.9, 0.82))
+	box.add_child(idle_income_label)
+	var exp_title := _idle_label(20, Color(0.9, 0.96, 1.0))
+	exp_title.text = "WHITE TRAIL EXPEDITION"
+	box.add_child(exp_title)
+	idle_progress = ProgressBar.new()
+	idle_progress.max_value = 100
+	idle_progress.custom_minimum_size.y = 22
+	box.add_child(idle_progress)
+	idle_log_label = _idle_label(14, Color(0.72, 0.84, 0.9))
+	box.add_child(idle_log_label)
+	var kennel_title := _idle_label(20, Color(0.9, 0.96, 1.0))
+	kennel_title.text = "YOUR KENNEL"
+	box.add_child(kennel_title)
+	idle_team_label = _idle_label(17, Color(0.78, 0.9, 0.96))
+	box.add_child(idle_team_label)
+	idle_breed_label = _idle_label(15, Color(1.0, 0.82, 0.53))
+	box.add_child(idle_breed_label)
+	_add_idle_button(box, "BUY SLED TEAM", _buy_idle_team)
+	_add_idle_button(box, "HIRE ANOTHER DOG", _buy_idle_dog)
+	_add_idle_button(box, "UPGRADE EXPEDITION", _buy_idle_upgrade)
+	_add_idle_button(box, "CHANGE BREED", _change_idle_breed)
+	_add_idle_button(box, "TRAIN MUSHER", _train_idle_team)
+	var footer := _idle_label(13, Color(0.58, 0.74, 0.82))
+	footer.text = "YOUR DOGS KEEP WORKING WHILE YOU ARE AWAY"
+	box.add_child(footer)
+
+func _idle_label(size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+func _add_idle_button(parent: VBoxContainer, caption: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0, 58)
+	button.add_theme_font_size_override("font_size", 17)
+	button.pressed.connect(action)
+	parent.add_child(button)
+	idle_buttons.append(button)
+
+func _format_number(value: int) -> String:
+	if value >= 1000000000:
+		return "%.2fB" % (float(value) / 1000000000.0)
+	if value >= 1000000:
+		return "%.2fM" % (float(value) / 1000000.0)
+	if value >= 1000:
+		return "%.1fK" % (float(value) / 1000.0)
+	return str(value)
+
+func _refresh_idle_ui() -> void:
+	if not is_instance_valid(idle_wallet_label):
+		return
+	idle_wallet_label.text = "COINS  " + _format_number(wallet_coins)
+	idle_income_label.text = "+" + _format_number(int(_idle_income_per_second())) + " COINS / SECOND"
+	idle_team_label.text = "%d SLED TEAMS    /    %d DOGS" % [sled_teams, kennel_count]
+	idle_breed_label.text = "%s  •  %s" % [_breed_name(), _idle_breed_trait()]
+	idle_progress.value = expedition_progress * 100.0
+	idle_log_label.text = "AUTOMATIC EXPEDITIONS  •  TOTAL EARNED " + _format_number(total_earned)
+	idle_buttons[0].text = "BUY SLED TEAM  •  " + _format_number(_team_cost()) + " COINS"
+	idle_buttons[1].text = "HIRE DOG  •  " + _format_number(_dog_cost()) + " COINS"
+	idle_buttons[2].text = "UPGRADE EXPEDITION Lv.%d  •  %s COINS" % [upgrade_speed, _format_number(_upgrade_cost())]
+	idle_buttons[3].text = "CHANGE BREED  •  " + _breed_name()
+	idle_buttons[4].text = "TRAIN MUSHER Lv.%d  •  %s COINS" % [breed_training, _format_number(int(60.0 * pow(1.42, breed_training)))]
+
+func _buy_idle_team() -> void:
+	var cost := _team_cost()
+	if wallet_coins < cost:
+		idle_log_label.text = "NOT ENOUGH COINS YET. YOUR TEAM IS STILL WORKING."
+		return
+	wallet_coins -= cost
+	sled_teams += 1
+	_save_progress()
+	_refresh_idle_ui()
+
+func _buy_idle_dog() -> void:
+	var cost := _dog_cost()
+	if wallet_coins < cost:
+		idle_log_label.text = "NOT ENOUGH COINS YET. KEEP THE EXPEDITION RUNNING."
+		return
+	wallet_coins -= cost
+	kennel_count += 1
+	_save_progress()
+	_refresh_idle_ui()
+
+func _buy_idle_upgrade() -> void:
+	var cost := _upgrade_cost()
+	if wallet_coins < cost:
+		idle_log_label.text = "NOT ENOUGH COINS YET. YOUR FLEET IS STILL WORKING."
+		return
+	wallet_coins -= cost
+	upgrade_speed += 1
+	_save_progress()
+	_refresh_idle_ui()
+
+func _change_idle_breed() -> void:
+	kennel_breed = (kennel_breed + 1) % 3
+	_save_progress()
+	_refresh_idle_ui()
+
+func _train_idle_team() -> void:
+	var cost := int(round(60.0 * pow(1.42, breed_training)))
+	if wallet_coins < cost:
+		idle_log_label.text = "NOT ENOUGH COINS YET. KEEP THE TRAIL RUNNING."
+		return
+	wallet_coins -= cost
+	breed_training += 1
+	_save_progress()
+	_refresh_idle_ui()
+
+func _idle_breed_trait() -> String:
+	return ["HUSKY  +10% INCOME", "EUROHOUND  +18% INCOME", "MALAMUTE  +12% INCOME"][kennel_breed]
 
 func _build_menu() -> void:
 	menu_layer = CanvasLayer.new()
