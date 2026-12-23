@@ -390,6 +390,10 @@ func _build_hud() -> void:
 	hint_label.offset_top = -76
 	hint_label.offset_bottom = -42
 	layer.add_child(hint_label)
+	_add_touch_button(layer, "◀", 0.02, 0.23, func(): _change_lane(-1))
+	_add_touch_button(layer, "▶", 0.25, 0.46, func(): _change_lane(1))
+	_add_touch_button(layer, "JUMP", 0.54, 0.76, _jump)
+	_add_touch_button(layer, "SLIDE", 0.78, 0.98, _slide)
 	message_label = Label.new()
 	message_label.visible = false
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -571,6 +575,21 @@ func _start_run() -> void:
 
 func _restart_run() -> void:
 	_start_run()
+
+func _add_touch_button(layer: CanvasLayer, caption: String, left_edge: float, right_edge: float, action: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.anchor_left = left_edge
+	button.anchor_right = right_edge
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	button.offset_top = -142
+	button.offset_bottom = -78
+	button.add_theme_font_size_override("font_size", 17)
+	button.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	button.modulate = Color(1.0, 1.0, 1.0, 0.94)
+	button.pressed.connect(action)
+	layer.add_child(button)
 
 func _update_hud() -> void:
 	if is_instance_valid(distance_label):
