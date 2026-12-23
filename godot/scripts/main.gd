@@ -517,7 +517,13 @@ func _show_menu(screen: String) -> void:
 		menu_box.get_child(4).visible = true
 		menu_box.get_child(5).visible = true
 		menu_box.get_child(6).visible = true
+		menu_box.get_child(7).visible = true
 		upgrade_status.text = "SLED RUNNERS Lv.%d   •   EXTRA HEART Lv.%d\nCOIN HARNESS Lv.%d" % [upgrade_speed, upgrade_lives, upgrade_coin_bonus]
+		menu_box.get_child(5).text = "SLED RUNNERS  •  50 COINS  •  Lv.%d" % upgrade_speed
+		menu_box.get_child(6).text = "EXTRA HEART  •  75 COINS  •  Lv.%d/3" % upgrade_lives
+		menu_box.get_child(7).text = "COIN HARNESS  •  100 COINS  •  Lv.%d/5" % upgrade_coin_bonus
+		menu_box.get_child(6).disabled = upgrade_lives >= 3
+		menu_box.get_child(7).disabled = upgrade_coin_bonus >= 5
 
 func _buy_upgrade(kind: String) -> void:
 	var cost := 50
@@ -570,7 +576,7 @@ func _update_hud() -> void:
 	if is_instance_valid(distance_label):
 		distance_label.text = "%05d m" % int(distance)
 		coins_label.text = "COINS  %03d" % (coins * (1 + upgrade_coin_bonus))
-		lives_label.text = "SLED  " + "♥".repeat(lives) + "♡".repeat(3 - lives)
+		lives_label.text = "SLED  " + "♥".repeat(lives) + "♡".repeat(maxi(0, 3 + upgrade_lives - lives))
 	if is_instance_valid(hint_label) and not run_over:
 		if jump_time > 0.0:
 			hint_label.text = "JUMP!"
