@@ -135,19 +135,25 @@ func _build_world() -> void:
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.72, 0.82, 0.94)
-	environment.ambient_light_energy = 0.8
+	environment.ambient_light_energy = 0.72
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.72, 0.84, 0.91)
-	environment.fog_density = 0.012
+	environment.fog_light_color = Color(0.66, 0.77, 0.84)
+	environment.fog_density = 0.009
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = 1.02
+	environment.adjustment_contrast = 1.08
+	environment.adjustment_saturation = 0.82
 	world_env.environment = environment
 	add_child(world_env)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
-	sun.light_color = Color(1.0, 0.86, 0.69)
-	sun.light_energy = 1.25
+	sun.light_color = Color(0.78, 0.86, 1.0)
+	sun.light_energy = 1.05
+	sun.shadow_enabled = true
 	add_child(sun)
+	_add_mountain_ridge()
 
 	camera = Camera3D.new()
 	# First-person musher view: mounted just behind the sled basket, looking over the dogs.
@@ -182,22 +188,37 @@ func _build_dog(parent: Node3D, at: Vector3, coat: Color) -> void:
 	var dog := Node3D.new()
 	dog.position = at
 	parent.add_child(dog)
-	_add_sphere_to(dog, Vector3(0.0, 0.45, 0.0), Vector3(0.32, 0.28, 0.48), coat)
-	_add_sphere_to(dog, Vector3(0.0, 0.62, -0.38), Vector3(0.24, 0.24, 0.24), coat)
+	var dark_coat := coat.darkened(0.28)
+	var cream := coat.lightened(0.30)
+	# Long athletic body, deep chest and raised shoulder.
+	_add_sphere_to(dog, Vector3(0.0, 0.48, 0.02), Vector3(0.34, 0.34, 0.62), coat)
+	_add_sphere_to(dog, Vector3(0.0, 0.52, -0.22), Vector3(0.30, 0.34, 0.34), cream)
+	_add_sphere_to(dog, Vector3(0.0, 0.68, -0.38), Vector3(0.23, 0.24, 0.28), coat)
+	# Neck, shaped head, muzzle and nose point down the trail (-Z).
+	_add_sphere_to(dog, Vector3(0.0, 0.68, -0.48), Vector3(0.22, 0.24, 0.30), coat)
+	_add_sphere_to(dog, Vector3(0.0, 0.58, -0.69), Vector3(0.16, 0.13, 0.23), cream)
+	_add_sphere_to(dog, Vector3(0.0, 0.60, -0.88), Vector3(0.075, 0.065, 0.075), Color(0.10, 0.09, 0.09))
+	# Alert ears and eyes on both sides of the head.
 	for side in [-1.0, 1.0]:
-		_add_cone_to(dog, Vector3(side * 0.14, 0.9, -0.42), Vector3(0.09, 0.22, 0.09), Color(0.42, 0.31, 0.27))
-		var leg := Node3D.new()
-		leg.position = Vector3(side * 0.17, 0.31, 0.12)
-		dog.add_child(leg)
-		_add_box_to(leg, Vector3(0.11, 0.34, 0.12), Vector3(0.0, -0.12, 0.0), coat)
-		dog_legs.append({"node": leg, "phase": randf() * TAU})
-	_add_sphere_to(dog, Vector3(0.0, 0.59, -0.59), Vector3(0.07, 0.06, 0.07), Color(0.12, 0.12, 0.14))
-	# Visible working harness: chest band, back pad and side straps.
-	_add_box_to(dog, Vector3(0.48, 0.075, 0.16), Vector3(0.0, 0.57, -0.16), Color(0.28, 0.12, 0.08))
-	_add_box_to(dog, Vector3(0.24, 0.07, 0.34), Vector3(0.0, 0.68, 0.08), Color(0.38, 0.20, 0.12))
+		_add_cone_to(dog, Vector3(side * 0.145, 0.91, -0.43), Vector3(0.095, 0.27, 0.095), dark_coat)
+		_add_sphere_to(dog, Vector3(side * 0.205, 0.70, -0.56), Vector3(0.045, 0.052, 0.045), Color(0.055, 0.045, 0.035))
+		_add_sphere_to(dog, Vector3(side * 0.235, 0.71, -0.57), Vector3(0.014, 0.018, 0.014), Color(0.92, 0.82, 0.57))
+	# Four articulated legs with paws, not two blocky stumps.
 	for side in [-1.0, 1.0]:
-		_add_rod_to(dog, Vector3(side * 0.2, 0.62, 0.08), Vector3(side * 0.22, 0.42, -0.38), 0.035, Color(0.22, 0.12, 0.08))
-	_add_cone_to(dog, Vector3(0.0, 0.52, 0.36), Vector3(0.09, 0.34, 0.09), coat)
+		for fore in [true, false]:
+			var leg := Node3D.new()
+			leg.position = Vector3(side * 0.205, 0.37, -0.28 if fore else 0.39)
+			dog.add_child(leg)
+			_add_rod_to(leg, Vector3.ZERO, Vector3(0.0, -0.25, 0.015), 0.065, dark_coat)
+			_add_sphere_to(leg, Vector3(0.0, -0.27, -0.015), Vector3(0.075, 0.055, 0.105), cream)
+			dog_legs.append({"node": leg, "phase": randf() * TAU + (0.0 if fore else PI)})
+	# Tail, visible above the hindquarters.
+	_add_rod_to(dog, Vector3(0.0, 0.62, 0.48), Vector3(0.0, 0.79, 0.76), 0.065, dark_coat)
+	# Properly readable working harness: back pad, chest strap and side traces.
+	_add_box_to(dog, Vector3(0.24, 0.075, 0.42), Vector3(0.0, 0.77, 0.02), Color(0.32, 0.13, 0.075))
+	_add_rod_to(dog, Vector3(-0.23, 0.62, -0.34), Vector3(0.23, 0.62, -0.34), 0.035, Color(0.18, 0.10, 0.065))
+	for side in [-1.0, 1.0]:
+		_add_rod_to(dog, Vector3(side * 0.19, 0.68, 0.16), Vector3(side * 0.23, 0.47, -0.48), 0.026, Color(0.20, 0.11, 0.07))
 
 func _animate_dogs() -> void:
 	for leg_data in dog_legs:
@@ -212,10 +233,12 @@ func _spawn_track() -> void:
 		segment.position.z = -float(i) * 5.0
 		add_child(segment)
 		track_segments.append(segment)
-		_add_box_to(segment, Vector3(8.0, 0.12, 5.1), Vector3(0.0, -0.18, 0.0), Color(0.88, 0.93, 0.94))
-		# Three clearly marked sled lanes.
-		for divider_x in [-1.2, 1.2]:
-			_add_box_to(segment, Vector3(0.045, 0.018, 5.0), Vector3(divider_x, -0.105, 0.0), Color(0.55, 0.68, 0.72, 0.8))
+		_add_box_to(segment, Vector3(12.0, 0.18, 5.1), Vector3(0.0, -0.24, 0.0), Color(0.72, 0.82, 0.86))
+		# Packed trail surface with two subtle runner grooves, not painted arcade lanes.
+		_add_box_to(segment, Vector3(0.055, 0.012, 5.0), Vector3(-0.48, -0.145, 0.0), Color(0.54, 0.66, 0.72))
+		_add_box_to(segment, Vector3(0.055, 0.012, 5.0), Vector3(0.48, -0.145, 0.0), Color(0.54, 0.66, 0.72))
+		_add_box_to(segment, Vector3(1.2, 0.28, 5.1), Vector3(-6.0, -0.12, 0.0), Color(0.83, 0.89, 0.91))
+		_add_box_to(segment, Vector3(1.2, 0.28, 5.1), Vector3(6.0, -0.12, 0.0), Color(0.83, 0.89, 0.91))
 		for side in [-1.0, 1.0]:
 			_add_tree(segment, Vector3(side * randf_range(5.5, 9.0), 0.0, randf_range(-2.2, 2.2)))
 
@@ -234,26 +257,63 @@ func _add_tree(parent: Node3D, at: Vector3) -> void:
 	var tree := Node3D.new()
 	tree.name = "Tree"
 	tree.position = at
+	tree.rotation.y = randf_range(-0.35, 0.35)
+	var scale_tree := randf_range(0.78, 1.35)
+	tree.scale = Vector3.ONE * scale_tree
 	parent.add_child(tree)
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.12
-	trunk_mesh.bottom_radius = 0.2
-	trunk_mesh.height = 1.4
+	trunk_mesh.top_radius = 0.10
+	trunk_mesh.bottom_radius = 0.22
+	trunk_mesh.height = 2.3
 	trunk.mesh = trunk_mesh
-	trunk.material_override = _material(Color(0.28, 0.19, 0.15))
-	trunk.position.y = 0.7
+	trunk.material_override = _material(Color(0.20, 0.15, 0.13))
+	trunk.position.y = 1.15
 	tree.add_child(trunk)
-	for layer in range(3):
-		var crown := MeshInstance3D.new()
+	# Layered fir branches with snow resting on their upper surfaces.
+	for layer in range(4):
+		var branch := MeshInstance3D.new()
 		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.95 - float(layer) * 0.2
-		cone.height = 1.5
-		crown.mesh = cone
-		crown.material_override = _material(Color(0.12, 0.31, 0.29))
-		crown.position.y = 1.5 + float(layer) * 0.68
-		tree.add_child(crown)
+		cone.top_radius = 0.015
+		cone.bottom_radius = 1.05 - float(layer) * 0.17
+		cone.height = 1.65
+		branch.mesh = cone
+		branch.material_override = _material(Color(0.055, 0.19 + float(layer) * 0.018, 0.17))
+		branch.position.y = 2.05 + float(layer) * 0.58
+		tree.add_child(branch)
+		var snow_cap := MeshInstance3D.new()
+		var snow_mesh := CylinderMesh.new()
+		snow_mesh.top_radius = 0.0
+		snow_mesh.bottom_radius = 0.76 - float(layer) * 0.13
+		snow_mesh.height = 0.78
+		snow_cap.mesh = snow_mesh
+		snow_cap.material_override = _material(Color(0.78, 0.87, 0.91))
+		snow_cap.position.y = 2.42 + float(layer) * 0.58
+		tree.add_child(snow_cap)
+
+func _add_mountain_ridge() -> void:
+	# Distant layered alpine silhouettes add depth beyond the tree line.
+	for i in range(7):
+		var mountain := MeshInstance3D.new()
+		var peak := CylinderMesh.new()
+		peak.top_radius = 0.0
+		peak.bottom_radius = randf_range(5.5, 9.0)
+		peak.height = randf_range(12.0, 20.0)
+		mountain.mesh = peak
+		mountain.material_override = _material(Color(0.39, 0.52, 0.61).lerp(Color(0.78, 0.86, 0.90), float(i % 3) * 0.12))
+		mountain.position = Vector3(-28.0 + float(i) * 9.0, 5.0, -92.0 - randf_range(0.0, 12.0))
+		mountain.scale = Vector3(1.5, 1.0, 0.48)
+		add_child(mountain)
+		var snow_peak := MeshInstance3D.new()
+		var snow := CylinderMesh.new()
+		snow.top_radius = 0.0
+		snow.bottom_radius = peak.bottom_radius * 0.36
+		snow.height = peak.height * 0.32
+		snow_peak.mesh = snow
+		snow_peak.material_override = _material(Color(0.84, 0.91, 0.94))
+		snow_peak.position = mountain.position + Vector3(0.0, peak.height * 0.31, -0.1)
+		snow_peak.scale = mountain.scale
+		add_child(snow_peak)
 
 func _update_spawning(delta: float) -> void:
 	spawn_timer -= delta
@@ -607,7 +667,8 @@ func _panel_style() -> StyleBoxFlat:
 func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.roughness = 0.92
+	material.roughness = 0.96
+	material.metallic = 0.0
 	return material
 
 func _make_box(size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
