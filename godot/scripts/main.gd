@@ -840,7 +840,7 @@ func _select_idle_tab(tab: String) -> void:
 	active_tab = tab
 	for key in tab_buttons:
 		tab_buttons[key].modulate = Color("#ffd38b") if key == tab else Color("#c0d2d9")
-		for i in range(4):
+	for i in range(4):
 		var card := station_cards[i]
 		var row := card.get_child(0) as VBoxContainer
 		var title := row.get_meta("name_label") as Label
