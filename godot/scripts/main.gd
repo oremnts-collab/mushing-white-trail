@@ -263,11 +263,17 @@ func _build_sled() -> void:
 	for side in [-1.0, 1.0]:
 		_add_box_to(sled, Vector3(0.1, 0.1, 2.2), Vector3(side * 0.53, 0.04, 0.05), Color(0.12, 0.13, 0.15))
 		_add_box_to(sled, Vector3(0.09, 0.48, 0.09), Vector3(side * 0.48, 0.65, 0.42), Color(0.3, 0.18, 0.12))
-	# Four-dog team: two lead dogs and two wheel dogs.
-	_build_dog(sled, Vector3(-0.43, 0.05, -1.0), Color(0.82, 0.78, 0.68))
-	_build_dog(sled, Vector3(0.43, 0.05, -1.0), Color(0.72, 0.79, 0.84))
-	_build_dog(sled, Vector3(-0.43, 0.05, -1.85), Color(0.68, 0.62, 0.52))
-	_build_dog(sled, Vector3(0.43, 0.05, -1.85), Color(0.88, 0.84, 0.75))
+	# The kennel roster is rendered as pairs, so every purchased dog joins the visible team.
+	var coats := [Color(0.82, 0.78, 0.68), Color(0.72, 0.79, 0.84), Color(0.68, 0.62, 0.52), Color(0.88, 0.84, 0.75)]
+	for dog_index in range(kennel_count):
+		var side := -0.43 if dog_index % 2 == 0 else 0.43
+		var row := int(dog_index / 2)
+		var coat: Color = coats[dog_index % coats.size()]
+		if kennel_breed == 1:
+			coat = [Color(0.48, 0.40, 0.34), Color(0.82, 0.82, 0.78), Color(0.35, 0.34, 0.32), Color(0.72, 0.62, 0.50)][dog_index % 4]
+		elif kennel_breed == 2:
+			coat = [Color(0.58, 0.48, 0.38), Color(0.68, 0.61, 0.52), Color(0.42, 0.36, 0.30), Color(0.78, 0.72, 0.62)][dog_index % 4]
+		_build_dog(sled, Vector3(side, 0.05, -1.0 - float(row) * 0.82), coat)
 	# Leather ganglines and individual traces connect the team to the sled.
 	_add_rod_to(sled, Vector3(0.0, 0.72, 0.72), Vector3(0.0, 0.52, -2.48), 0.045, Color(0.16, 0.12, 0.10))
 	for side in [-1.0, 1.0]:
