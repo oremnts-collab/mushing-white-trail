@@ -314,7 +314,7 @@ func _hit_obstacle() -> void:
 func _end_run() -> void:
 	run_over = true
 	game_started = false
-	wallet_coins += coins
+	wallet_coins += coins * (1 + upgrade_coin_bonus)
 	best_distance = maxi(best_distance, int(distance))
 	_save_progress()
 	message_label.text = "RUN OVER\n%d m   •   %d coins" % [int(distance), coins]
