@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#102b43"/><stop offset=".52" stop-color="#557f99"/><stop offset="1" stop-color="#d8e8ec"/></linearGradient>
+ <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#f4fbff"/><stop offset="1" stop-color="#a9c7d4"/></linearGradient>
+ <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#f1eee4"/><stop offset="1" stop-color="#9caeb7"/></linearGradient>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#bd8051"/><stop offset="1" stop-color="#593d35"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="720" height="1280" fill="url(#sky)"/>
+<circle cx="550" cy="205" r="95" fill="#e4f2ee" opacity=".22" filter="url(#glow)"/>
+<circle cx="550" cy="205" r="42" fill="#f3f5e7" opacity=".7"/>
+<path d="M0 520L118 330 205 445 326 250 470 440 578 295 720 490V820H0Z" fill="#66889a"/>
+<path d="M62 418l56-88 38 58-26-12-15 18-15-9zM250 365l76-115 70 95-38-20-26 22-24-14-19 18zM530 390l48-95 58 88-35-16-18 17-22-12z" fill="#e9f4f4"/>
+<path d="M0 590Q155 475 300 585T720 565V1280H0Z" fill="#9dbbc7"/>
+<path d="M0 680Q160 560 335 680T720 650V1280H0Z" fill="url(#snow)"/>
+<path d="M-30 880Q170 725 360 870T750 820V1280H-30Z" fill="#f7fbfa"/>
+<path d="M0 1060Q180 920 360 1040T720 1000V1280H0Z" fill="#d9e8e9"/>
+<!-- distant fir forest -->
+<g fill="#183d43" opacity=".82">
+<path d="M0 690l48-180 48 180h-26l44 100H-18l44-100zM100 720l40-150 42 150h-23l38 82H84l38-82zM585 700l48-185 48 185h-26l45 100H565l45-100zM490 740l40-155 43 155h-23l37 80H474l37-80z"/>
+<path d="M205 740l35-130 37 130h-20l33 70H192l33-70zM365 740l39-148 41 148h-22l36 78h-109l36-78z"/>
+</g>
+<g fill="#d7e8e8" opacity=".7"><path d="M22 610l26-100 27 100-26-18zM117 650l23-80 24 80-24-14zM604 620l29-105 30 105-29-18zM509 650l21-65 22 65-22-12z"/></g>
+<!-- warm kennel cabin -->
+<g transform="translate(475 660)">
+<path d="M0 82L95 0l100 82v116H0Z" fill="url(#wood)" stroke="#493a37" stroke-width="8"/>
+<path d="M-18 85L95-12 214 85" fill="none" stroke="#f2f6f2" stroke-width="22" stroke-linecap="round"/>
+<path d="M27 100h54v68H27zM116 100h56v54h-56z" fill="#243f4b"/>
+<path d="M32 105h44v58H32zM121 105h46v44h-46z" fill="#f3b86e"/>
+<path d="M54 105v58M32 134h44M144 105v44M121 127h46" stroke="#745447" stroke-width="5"/>
+<path d="M74 198v-57q0-30 27-30t27 30v57" fill="#392f30"/>
+<path d="M91 141q10-14 20 0v57H91z" fill="#e5a56a"/>
+</g>
+<!-- sled trail and sled -->
+<path d="M0 1040Q180 945 330 1035T720 1000" fill="none" stroke="#b6d0d6" stroke-width="70" opacity=".5"/>
+<g transform="translate(360 1010)">
+<!-- ganglines -->
+<path d="M-10 110L-115-85M10 110L115-85M0 95L0-105" stroke="#493b34" stroke-width="7" fill="none"/>
+<!-- dogs rear row -->
+<g transform="translate(-105 -85)">
+<g>
+<ellipse cx="0" cy="0" rx="38" ry="25" fill="#b9c5c7"/><ellipse cx="-5" cy="-12" rx="31" ry="20" fill="url(#fur)"/>
+<path d="M-24-15l-9-27 21 15M10-18l12-25 7 28" fill="#7f929c"/>
+<ellipse cx="0" cy="-18" rx="23" ry="24" fill="#e6e9e3"/><path d="M-20-24q20-22 40 0v18q-20 23-40 0z" fill="#8a9ba4"/>
+<ellipse cx="0" cy="-5" rx="14" ry="10" fill="#e8e8df"/><circle cx="-8" cy="-21" r="3.5" fill="#1d2b31"/><circle cx="8" cy="-21" r="3.5" fill="#1d2b31"/><ellipse cy="-2" rx="5" ry="3.5" fill="#22282a"/>
+<path d="M-23 13l-12 34m28-31l-4 34m31-37l11 34" stroke="#536873" stroke-width="9" stroke-linecap="round"/>
+<path d="M-32 1q30 16 62 0" fill="none" stroke="#b47b42" stroke-width="7"/>
+</g></g>
+<g transform="translate(105 -85)">
+<ellipse cx="0" cy="0" rx="38" ry="25" fill="#b9c5c7"/><ellipse cx="-5" cy="-12" rx="31" ry="20" fill="url(#fur)"/>
+<path d="M-24-15l-9-27 21 15M10-18l22-25 2 28" fill="#8c9ca3"/>
+<ellipse cx="0" cy="-18" rx="23" ry="24" fill="#e8e9e1"/><path d="M-20-24q20-22 40 0v18q-20 23-40 0z" fill="#8a9ba4"/>
+<ellipse cy="-5" rx="14" ry="10" fill="#e8e8df"/><circle cx="-8" cy="-21" r="3.5" fill="#1d2b31"/><circle cx="8" cy="-21" r="3.5" fill="#1d2b31"/><ellipse cy="-2" rx="5" ry="3.5" fill="#22282a"/>
+<path d="M-23 13l-12 34m28-31l-4 34m31-37l11 34" stroke="#536873" stroke-width="9" stroke-linecap="round"/>
+<path d="M-32 1q30 16 62 0" fill="none" stroke="#b47b42" stroke-width="7"/>
+</g>
+<!-- lead dogs -->
+<g transform="translate(-52 -205) scale(.82)">
+<ellipse cx="0" cy="0" rx="38" ry="25" fill="#b9c5c7"/><ellipse cx="-5" cy="-12" rx="31" ry="20" fill="url(#fur)"/>
+<path d="M-24-15l-9-27 21 15M10-18l22-25 2 28" fill="#8c9ca3"/>
+<ellipse cx="0" cy="-18" rx="23" ry="24" fill="#e8e9e1"/><path d="M-20-24q20-22 40 0v18q-20 23-40 0z" fill="#8a9ba4"/>
+<ellipse cy="-5" rx="14" ry="10" fill="#e8e8df"/><circle cx="-8" cy="-21" r="3.5" fill="#1d2b31"/><circle cx="8" cy="-21" r="3.5" fill="#1d2b31"/><ellipse cy="-2" rx="5" ry="3.5" fill="#22282a"/>
+<path d="M-23 13l-12 34m28-31l-4 34m31-37l11 34" stroke="#536873" stroke-width="9" stroke-linecap="round"/>
+<path d="M-32 1q30 16 62 0" fill="none" stroke="#b47b42" stroke-width="7"/>
+</g>
+<g transform="translate(52 -205) scale(.82)">
+<ellipse cx="0" cy="0" rx="38" ry="25" fill="#b9c5c7"/><ellipse cx="-5" cy="-12" rx="31" ry="20" fill="url(#fur)"/>
+<path d="M-24-15l-9-27 21 15M10-18l22-25 2 28" fill="#8c9ca3"/>
+<ellipse cx="0" cy="-18" rx="23" ry="24" fill="#e8e9e1"/><path d="M-20-24q20-22 40 0v18q-20 23-40 0z" fill="#8a9ba4"/>
+<ellipse cy="-5" rx="14" ry="10" fill="#e8e8df"/><circle cx="-8" cy="-21" r="3.5" fill="#1d2b31"/><circle cx="8" cy="-21" r="3.5" fill="#1d2b31"/><ellipse cy="-2" rx="5" ry="3.5" fill="#22282a"/>
+<path d="M-23 13l-12 34m28-31l-4 34m31-37l11 34" stroke="#536873" stroke-width="9" stroke-linecap="round"/>
+<path d="M-32 1q30 16 62 0" fill="none" stroke="#b47b42" stroke-width="7"/>
+</g>
+<!-- sled -->
+<path d="M-92 35q92 18 184 0" fill="none" stroke="#382f31" stroke-width="14" stroke-linecap="round"/>
+<path d="M-68-5h136l-13 62h-110z" fill="#a75e38" stroke="#603e31" stroke-width="8"/>
+<path d="M-54 1h108l-8 39h-92z" fill="#d69a58"/>
+<path d="M-40 8h80" stroke="#f0c58c" stroke-width="5"/>
+<path d="M-85-7l-30-80M85-7l30-80" stroke="#4b3b34" stroke-width="9" stroke-linecap="round"/>
+</g>
+<!-- foreground snow sparkle -->
+<g fill="#fff" opacity=".7"><circle cx="80" cy="900" r="3"/><circle cx="600" cy="880" r="4"/><circle cx="160" cy="1140" r="3"/><circle cx="540" cy="1180" r="2"/><circle cx="300" cy="780" r="2"/></g>
+<rect y="0" width="720" height="1280" fill="#071d2b" opacity=".12"/>
+</svg>
