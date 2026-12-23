@@ -1,51 +1,35 @@
 # MUSHING: White Trail (Godot port)
 
-This folder contains the new Android-first Godot project. The existing browser game in the repository root remains untouched.
+Android-first Godot 4.8 project. The original HTML game remains untouched in the repository root and the Godot port is developed on `godot-port`.
 
-## Target
-- Godot 4.8 stable
-- GDScript
-- Stylized 3D art direction
-- Android-first portrait layout
-- Compatibility renderer for broad Android device support
-- ARM64 Android debug APK
+## Current prototype milestone
+- Portrait Android layout, Godot 4.8, GDScript and Compatibility renderer.
+- Three lane track with visible lane divider guides.
+- Swipe steering plus dedicated on-screen left, right, jump and slide controls.
+- More forgiving obstacle collision timing.
+- Main menu, run-end screen and restart-to-base flow.
+- Persistent local career save using ConfigFile (`user://mushing_save.cfg`).
+- Kennel upgrade screen: sled runners (speed), extra heart (starting lives), coin harness (coin rewards).
+- Four-dog placeholder team, generated winter track, collectible coins and obstacles.
 
-## Open the project
-Open this folder in Godot 4.8 or newer:
-`godot/project.godot`
+## Known limitations
+- Art is still prototype geometry. Dogs, sled and environment need proper stylized assets, better animation, materials, lighting and VFX.
+- Upgrade economy and menu are first-pass systems and need balancing and UX testing.
+- No final audio, tutorial, cloud save, store or release signing yet.
+- The APK is a debug build for ARM64 Android and must be tested on real devices.
 
-Main scene:
-`godot/scenes/main.tscn`
+## Open project
+Open `godot/project.godot` in Godot 4.8 or newer.
+Main scene: `godot/scenes/main.tscn`.
 
-Android export preset:
-`godot/export_presets.cfg`
+## Android build
+GitHub Actions workflow: `.github/workflows/godot-android.yml`.
+The workflow exports a debug APK and stores it as a 30-day artifact.
 
-## Current prototype
-- Stylized winter environment
-- Follow-style camera
-- Basic sled and placeholder dog team
-- Three-lane swipe steering
-- Distance HUD
-- Keyboard arrows for desktop testing
-
-## Build pipeline
-GitHub Actions workflow: `.github/workflows/godot-android.yml`
-
-It installs Godot 4.8, export templates, Java 17 and Android SDK packages, then exports a debug APK and stores it as a 30-day workflow artifact.
-
-The APK is a development build, not a Play Store release. It is configured for ARM64 Android devices. The first successful build still needs installation and real-device testing.
-
-## Migration principles
-- Preserve the original HTML game on `main`.
-- Develop the Godot port on `godot-port`.
-- Reimplement gameplay systems in small, testable modules.
-- Do not claim Android export is ready until a real APK has been built and installed on a device.
-
-## Roadmap
-1. Vertical slice: winter scene, sled, dogs, lane movement.
-2. Obstacles, collisions, jump and slide.
-3. Coins, score, run-end and restart loop.
-4. Kennel, breeds, training and vet.
-5. Economy, upgrades, offline rewards and save migration.
-6. Menus, audio, settings and accessibility.
-7. Device testing and release prep.
+## Next milestones
+1. Test three-lane steering and touch controls on device.
+2. Refine obstacle telegraphing, jump/slide timing and collision feedback.
+3. Replace placeholder dog and sled meshes with stylized production assets.
+4. Build kennel/dog roster, breeds, training and vet systems.
+5. Add sound, snow particles, camera feedback, progression balance and settings.
+6. Profile performance and prepare release build.
