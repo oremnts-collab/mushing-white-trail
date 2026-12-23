@@ -228,7 +228,7 @@ func _update_spawning(delta: float) -> void:
 		return
 	spawn_timer = randf_range(1.15, 1.8) * (1.0 - minf(distance / 5000.0, 0.22))
 	var chosen_lane := randi_range(0, 2)
-	var kind := ["rock", "snowdrift", "branch"][randi_range(0, 2)]
+	var kind: String = ["rock", "snowdrift", "branch"][randi_range(0, 2)]
 	_spawn_hazard(chosen_lane, kind, SPAWN_Z)
 	if randf() < 0.55:
 		var coin_lane := (chosen_lane + randi_range(1, 2)) % 3
