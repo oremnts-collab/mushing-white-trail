@@ -65,6 +65,9 @@ func _process(delta: float) -> void:
 		sled.position.y = 0.16 + (0.95 if jump_time > 0.0 else 0.0) + sin(elapsed * 8.0) * 0.025
 		sled.rotation.z = lerp(sled.rotation.z, clamp((target_x - sled.position.x) * -0.08, -0.12, 0.12), delta * 8.0)
 		sled.rotation.x = -0.18 if slide_time > 0.0 else 0.0
+		# The camera rides with the musher. Small terrain vibration keeps the view alive.
+		camera.position = Vector3(sled.position.x, 2.18 + sin(elapsed * 17.0) * 0.018, 3.85)
+		camera.rotation_degrees = Vector3(-9.0 + sin(elapsed * 11.0) * 0.35, 0.0, sled.rotation.z * 24.0)
 	_animate_dogs()
 	_update_track(delta)
 	_update_hazards(delta)
@@ -147,9 +150,10 @@ func _build_world() -> void:
 	add_child(sun)
 
 	camera = Camera3D.new()
-	camera.position = Vector3(0.0, 5.2, 10.5)
-	camera.rotation_degrees = Vector3(-18.0, 0.0, 0.0)
-	camera.fov = 66.0
+	# First-person musher view: mounted just behind the sled basket, looking over the dogs.
+	camera.position = Vector3(0.0, 2.18, 3.85)
+	camera.rotation_degrees = Vector3(-9.0, 0.0, 0.0)
+	camera.fov = 78.0
 	add_child(camera)
 	camera.current = true
 	add_child(_make_box(Vector3(40.0, 0.25, 120.0), Vector3(0.0, -0.35, -45.0), Color(0.78, 0.88, 0.91)))
@@ -168,6 +172,11 @@ func _build_sled() -> void:
 	_build_dog(sled, Vector3(0.43, 0.05, -1.0), Color(0.72, 0.79, 0.84))
 	_build_dog(sled, Vector3(-0.43, 0.05, -1.85), Color(0.68, 0.62, 0.52))
 	_build_dog(sled, Vector3(0.43, 0.05, -1.85), Color(0.88, 0.84, 0.75))
+	# Leather ganglines and individual traces connect the team to the sled.
+	_add_rod_to(sled, Vector3(0.0, 0.72, 0.72), Vector3(0.0, 0.52, -2.48), 0.045, Color(0.16, 0.12, 0.10))
+	for side in [-1.0, 1.0]:
+		_add_rod_to(sled, Vector3(0.0, 0.68, 0.58), Vector3(side * 0.43, 0.5, -0.92), 0.035, Color(0.25, 0.17, 0.12))
+		_add_rod_to(sled, Vector3(0.0, 0.58, -0.55), Vector3(side * 0.43, 0.5, -1.78), 0.03, Color(0.25, 0.17, 0.12))
 
 func _build_dog(parent: Node3D, at: Vector3, coat: Color) -> void:
 	var dog := Node3D.new()
@@ -183,6 +192,11 @@ func _build_dog(parent: Node3D, at: Vector3, coat: Color) -> void:
 		_add_box_to(leg, Vector3(0.11, 0.34, 0.12), Vector3(0.0, -0.12, 0.0), coat)
 		dog_legs.append({"node": leg, "phase": randf() * TAU})
 	_add_sphere_to(dog, Vector3(0.0, 0.59, -0.59), Vector3(0.07, 0.06, 0.07), Color(0.12, 0.12, 0.14))
+	# Visible working harness: chest band, back pad and side straps.
+	_add_box_to(dog, Vector3(0.48, 0.075, 0.16), Vector3(0.0, 0.57, -0.16), Color(0.28, 0.12, 0.08))
+	_add_box_to(dog, Vector3(0.24, 0.07, 0.34), Vector3(0.0, 0.68, 0.08), Color(0.38, 0.20, 0.12))
+	for side in [-1.0, 1.0]:
+		_add_rod_to(dog, Vector3(side * 0.2, 0.62, 0.08), Vector3(side * 0.22, 0.42, -0.38), 0.035, Color(0.22, 0.12, 0.08))
 	_add_cone_to(dog, Vector3(0.0, 0.52, 0.36), Vector3(0.09, 0.34, 0.09), coat)
 
 func _animate_dogs() -> void:
@@ -257,7 +271,7 @@ func _spawn_hazard(lane_index: int, kind: String, at_z: float) -> void:
 	var root := Node3D.new()
 	root.position = Vector3(LANES[lane_index], 0.0, at_z)
 	add_child(root)
-	var color := Color(0.36, 0.39, 0.43)
+	var color := Color(0.30, 0.31, 0.32)
 	if kind == "rock":
 		_add_sphere_to(root, Vector3(0.0, 0.52, 0.0), Vector3(0.85, 0.8, 0.8), color)
 	elif kind == "snowdrift":
@@ -629,3 +643,16 @@ func _add_cone_to(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> v
 	item.position = at
 	item.material_override = _material(color)
 	parent.add_child(item)
+
+func _add_rod_to(parent: Node3D, start: Vector3, finish: Vector3, radius: float, color: Color) -> void:
+	var direction := finish - start
+	var rod := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = direction.length()
+	rod.mesh = mesh
+	rod.position = (start + finish) * 0.5
+	rod.quaternion = Quaternion(Vector3.UP, direction.normalized())
+	rod.material_override = _material(color)
+	parent.add_child(rod)
