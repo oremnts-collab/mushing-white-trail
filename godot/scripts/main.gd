@@ -331,7 +331,7 @@ func _end_run() -> void:
 	wallet_coins += coins * (1 + upgrade_coin_bonus)
 	best_distance = maxi(best_distance, int(distance))
 	_save_progress()
-	message_label.text = "RUN OVER\n%d m   •   %d coins" % [int(distance), coins]
+	message_label.text = "RUN OVER\n%d m   •   %d coins" % [int(distance), coins * (1 + upgrade_coin_bonus)]
 	action_button.text = "BACK TO BASE"
 	action_button.visible = true
 	hint_label.text = "YOUR TEAM IS WAITING AT THE BASE"
