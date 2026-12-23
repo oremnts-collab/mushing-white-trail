@@ -28,6 +28,19 @@ var slide_time := 0.0
 var spawn_timer := 1.5
 var dog_legs: Array[Dictionary] = []
 var elapsed := 0.0
+var game_started := false
+var wallet_coins := 0
+var best_distance := 0
+var upgrade_speed := 0
+var upgrade_lives := 0
+var upgrade_coin_bonus := 0
+var menu_layer: CanvasLayer
+var hud_layer: CanvasLayer
+var menu_box: VBoxContainer
+var menu_status: Label
+var upgrade_status: Label
+var run_button: Button
+var current_screen := "main"
 
 func _ready() -> void:
 	randomize()
@@ -36,9 +49,12 @@ func _ready() -> void:
 	_build_hud()
 	_spawn_track()
 	_update_lane_target()
+	_load_progress()
+	_build_menu()
+	_show_menu("main")
 
 func _process(delta: float) -> void:
-	if run_over:
+	if run_over or not game_started:
 		return
 	elapsed += delta
 	distance += speed * delta
@@ -56,7 +72,7 @@ func _process(delta: float) -> void:
 	_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if run_over:
+	if run_over or not game_started:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -93,11 +109,11 @@ func _change_lane(direction: int) -> void:
 
 func _jump() -> void:
 	if jump_time <= 0.0 and slide_time <= 0.0:
-		jump_time = 0.72
+		jump_time = 1.15
 
 func _slide() -> void:
 	if jump_time <= 0.0:
-		slide_time = 0.68
+		slide_time = 1.0
 
 func _update_lane_target() -> void:
 	target_x = LANES[lane]
@@ -182,7 +198,10 @@ func _spawn_track() -> void:
 		segment.position.z = -float(i) * 5.0
 		add_child(segment)
 		track_segments.append(segment)
-		_add_box_to(segment, Vector3(10.0, 0.12, 5.1), Vector3(0.0, -0.18, 0.0), Color(0.88, 0.93, 0.94))
+		_add_box_to(segment, Vector3(8.0, 0.12, 5.1), Vector3(0.0, -0.18, 0.0), Color(0.88, 0.93, 0.94))
+		# Three clearly marked sled lanes.
+		for divider_x in [-1.2, 1.2]:
+			_add_box_to(segment, Vector3(0.045, 0.018, 5.0), Vector3(divider_x, -0.105, 0.0), Color(0.55, 0.68, 0.72, 0.8))
 		for side in [-1.0, 1.0]:
 			_add_tree(segment, Vector3(side * randf_range(5.5, 9.0), 0.0, randf_range(-2.2, 2.2)))
 
@@ -226,13 +245,13 @@ func _update_spawning(delta: float) -> void:
 	spawn_timer -= delta
 	if spawn_timer > 0.0:
 		return
-	spawn_timer = randf_range(1.15, 1.8) * (1.0 - minf(distance / 5000.0, 0.22))
+	spawn_timer = randf_range(1.65, 2.25) * (1.0 - minf(distance / 6000.0, 0.18))
 	var chosen_lane := randi_range(0, 2)
 	var kind: String = ["rock", "snowdrift", "branch"][randi_range(0, 2)]
 	_spawn_hazard(chosen_lane, kind, SPAWN_Z)
-	if randf() < 0.55:
+	if randf() < 0.62:
 		var coin_lane := (chosen_lane + randi_range(1, 2)) % 3
-		_spawn_coin_line(coin_lane, SPAWN_Z - 7.0)
+		_spawn_coin_line(coin_lane, SPAWN_Z - 9.0)
 
 func _spawn_hazard(lane_index: int, kind: String, at_z: float) -> void:
 	var root := Node3D.new()
@@ -270,7 +289,8 @@ func _update_hazards(delta: float) -> void:
 			continue
 		node.position.z += speed * delta
 		node.rotation.y += delta * (2.5 if item["coin"] else 0.0)
-		if absf(node.position.z - SLED_Z) < 0.85 and int(item["lane"]) == lane and not item["hit"]:
+		# A forgiving collision window compensates for mobile touch latency.
+		if absf(node.position.z - SLED_Z) < 1.65 and int(item["lane"]) == lane and not item["hit"]:
 			item["hit"] = true
 			hazards[i] = item
 			if item["coin"]:
@@ -293,9 +313,14 @@ func _hit_obstacle() -> void:
 
 func _end_run() -> void:
 	run_over = true
+	game_started = false
+	wallet_coins += coins
+	best_distance = maxi(best_distance, int(distance))
+	_save_progress()
 	message_label.text = "RUN OVER\n%d m   •   %d coins" % [int(distance), coins]
+	action_button.text = "BACK TO BASE"
 	action_button.visible = true
-	hint_label.text = "TAP RESTART TO RUN AGAIN"
+	hint_label.text = "YOUR TEAM IS WAITING AT THE BASE"
 
 func _restart_run() -> void:
 	for item in hazards:
@@ -323,6 +348,7 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var panel := PanelContainer.new()
+	hud_layer = layer
 	panel.position = Vector2(18, 22)
 	panel.add_theme_stylebox_override("panel", _panel_style())
 	layer.add_child(panel)
@@ -384,14 +410,166 @@ func _build_hud() -> void:
 	action_button.anchor_bottom = 0.6
 	action_button.offset_top = 0
 	action_button.offset_bottom = 58
-	action_button.pressed.connect(_restart_run)
+	action_button.pressed.connect(func(): _show_menu("main"))
 	layer.add_child(action_button)
 	_update_hud()
+
+func _load_progress() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://mushing_save.cfg") == OK:
+		wallet_coins = int(cfg.get_value("career", "coins", 0))
+		best_distance = int(cfg.get_value("career", "best", 0))
+		upgrade_speed = int(cfg.get_value("upgrades", "speed", 0))
+		upgrade_lives = int(cfg.get_value("upgrades", "lives", 0))
+		upgrade_coin_bonus = int(cfg.get_value("upgrades", "coin_bonus", 0))
+
+func _save_progress() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("career", "coins", wallet_coins)
+	cfg.set_value("career", "best", best_distance)
+	cfg.set_value("upgrades", "speed", upgrade_speed)
+	cfg.set_value("upgrades", "lives", upgrade_lives)
+	cfg.set_value("upgrades", "coin_bonus", upgrade_coin_bonus)
+	cfg.save("user://mushing_save.cfg")
+
+func _build_menu() -> void:
+	menu_layer = CanvasLayer.new()
+	menu_layer.layer = 5
+	add_child(menu_layer)
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.025, 0.065, 0.10, 0.92)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(backdrop)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(560, 0)
+	panel.add_theme_stylebox_override("panel", _panel_style())
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 28)
+	panel.add_child(margin)
+	menu_box = VBoxContainer.new()
+	menu_box.add_theme_constant_override("separation", 16)
+	margin.add_child(menu_box)
+	menu_status = Label.new()
+	menu_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_status.add_theme_font_size_override("font_size", 18)
+	menu_status.add_theme_color_override("font_color", Color(0.85, 0.93, 0.98))
+	menu_box.add_child(menu_status)
+	upgrade_status = Label.new()
+	upgrade_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	upgrade_status.add_theme_font_size_override("font_size", 16)
+	upgrade_status.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45))
+	menu_box.add_child(upgrade_status)
+	var start_btn := _menu_button("START EXPEDITION")
+	start_btn.pressed.connect(_start_run)
+	menu_box.add_child(start_btn)
+	var upgrades_btn := _menu_button("KENNEL & UPGRADES")
+	upgrades_btn.pressed.connect(func(): _show_menu("upgrades"))
+	menu_box.add_child(upgrades_btn)
+	var back_btn := _menu_button("BACK TO MAIN MENU")
+	back_btn.name = "BackButton"
+	back_btn.pressed.connect(func(): _show_menu("main"))
+	menu_box.add_child(back_btn)
+	var upgrade_speed_btn := _menu_button("SLED RUNNERS  •  50 COINS")
+	upgrade_speed_btn.pressed.connect(func(): _buy_upgrade("speed"))
+	menu_box.add_child(upgrade_speed_btn)
+	var upgrade_lives_btn := _menu_button("EXTRA HEART  •  75 COINS")
+	upgrade_lives_btn.pressed.connect(func(): _buy_upgrade("lives"))
+	menu_box.add_child(upgrade_lives_btn)
+	var upgrade_coin_btn := _menu_button("COIN HARNESS  •  100 COINS")
+	upgrade_coin_btn.pressed.connect(func(): _buy_upgrade("coin"))
+	menu_box.add_child(upgrade_coin_btn)
+	_show_menu("main")
+
+func _menu_button(caption: String) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0, 58)
+	button.add_theme_font_size_override("font_size", 18)
+	return button
+
+func _show_menu(screen: String) -> void:
+	current_screen = screen
+	game_started = false
+	if is_instance_valid(hud_layer):
+		hud_layer.visible = false
+	if is_instance_valid(menu_layer):
+		menu_layer.visible = true
+	for child in menu_box.get_children():
+		if child is Button:
+			child.visible = false
+	menu_status.text = "MUSHING  /  WHITE TRAIL\n\nBEST RUN  %d m\nWALLET  %d COINS" % [best_distance, wallet_coins]
+	if screen == "main":
+		menu_box.get_node("BackButton").visible = false
+		menu_box.get_child(2).visible = true
+		menu_box.get_child(3).visible = true
+		upgrade_status.text = "Build your team. Chase the white trail."
+	else:
+		menu_box.get_child(2).visible = false
+		menu_box.get_child(3).visible = false
+		menu_box.get_node("BackButton").visible = true
+		menu_box.get_child(4).visible = true
+		menu_box.get_child(5).visible = true
+		menu_box.get_child(6).visible = true
+		upgrade_status.text = "SLED RUNNERS Lv.%d   •   EXTRA HEART Lv.%d\nCOIN HARNESS Lv.%d" % [upgrade_speed, upgrade_lives, upgrade_coin_bonus]
+
+func _buy_upgrade(kind: String) -> void:
+	var cost := 50
+	if kind == "lives":
+		cost = 75
+	elif kind == "coin":
+		cost = 100
+	if wallet_coins < cost:
+		upgrade_status.text = "NOT ENOUGH COINS  •  Earn more on the trail."
+		return
+	wallet_coins -= cost
+	if kind == "speed":
+		upgrade_speed += 1
+	elif kind == "lives":
+		upgrade_lives = mini(upgrade_lives + 1, 3)
+	else:
+		upgrade_coin_bonus = mini(upgrade_coin_bonus + 1, 5)
+	_save_progress()
+	_show_menu("upgrades")
+
+func _start_run() -> void:
+	for item in hazards:
+		var old_node: Node3D = item["node"]
+		if is_instance_valid(old_node):
+			old_node.queue_free()
+	hazards.clear()
+	distance = 0.0
+	coins = 0
+	lives = 3 + upgrade_lives
+	lane = 1
+	speed = 13.0 + float(upgrade_speed) * 0.7
+	jump_time = 0.0
+	slide_time = 0.0
+	spawn_timer = 2.0
+	elapsed = 0.0
+	run_over = false
+	sled.position = Vector3(0.0, 0.15, SLED_Z)
+	_update_lane_target()
+	message_label.visible = false
+	action_button.visible = false
+	hint_label.text = "SWIPE LEFT / RIGHT  •  UP JUMP  •  DOWN SLIDE"
+	menu_layer.visible = false
+	hud_layer.visible = true
+	game_started = true
+
+func _restart_run() -> void:
+	_start_run()
 
 func _update_hud() -> void:
 	if is_instance_valid(distance_label):
 		distance_label.text = "%05d m" % int(distance)
-		coins_label.text = "COINS  %03d" % coins
+		coins_label.text = "COINS  %03d" % (coins * (1 + upgrade_coin_bonus))
 		lives_label.text = "SLED  " + "♥".repeat(lives) + "♡".repeat(3 - lives)
 	if is_instance_valid(hint_label) and not run_over:
 		if jump_time > 0.0:
