@@ -484,7 +484,7 @@ func _update_hazards(delta: float) -> void:
 				hazards.remove_at(i)
 				continue
 		else:
-			var crossing := absf(node.position.z - SLED_Z) < 1.45 and not item["hit"]
+			var crossing: bool = absf(node.position.z - SLED_Z) < 1.45 and not bool(item["hit"])
 			if crossing:
 				item["hit"] = true
 				hazards[i] = item
