@@ -26,5 +26,8 @@ jobs:
           chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
       - name: Import and validate project
         run: |
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path godot --quit
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path godot --quit-after 3
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path godot --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR|ERROR:" /tmp/godot-import.log; then exit 1; fi
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path godot --quit-after 5 2>&1 | tee /tmp/godot-runtime.log
+          if grep -E "SCRIPT ERROR|ERROR:" /tmp/godot-runtime.log; then exit 1; fi
