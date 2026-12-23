@@ -1,0 +1,23 @@
+; MUSHING: White Trail - Godot port
+; Original HTML game remains untouched in the repository root.
+config_version=5
+
+[application]
+config/name="MUSHING: White Trail"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+config/description="Stylized mobile sled-dog endless runner."
+
+[display]
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=450
+window/size/window_height_override=800
+window/stretch/mode="canvas_items"
+window/handheld/orientation=1
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+environment/defaults/default_clear_color=Color(0.56, 0.76, 0.88, 1)
