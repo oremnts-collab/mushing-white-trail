@@ -322,28 +322,6 @@ func _end_run() -> void:
 	action_button.visible = true
 	hint_label.text = "YOUR TEAM IS WAITING AT THE BASE"
 
-func _restart_run() -> void:
-	for item in hazards:
-		var node: Node3D = item["node"]
-		if is_instance_valid(node):
-			node.queue_free()
-	hazards.clear()
-	distance = 0.0
-	coins = 0
-	lives = 3
-	lane = 1
-	speed = 13.0
-	jump_time = 0.0
-	slide_time = 0.0
-	spawn_timer = 1.5
-	elapsed = 0.0
-	run_over = false
-	sled.position = Vector3(0.0, 0.15, SLED_Z)
-	_update_lane_target()
-	message_label.visible = false
-	action_button.visible = false
-	hint_label.text = "SWIPE  ← →  STEER     ↑ JUMP     ↓ SLIDE"
-
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
