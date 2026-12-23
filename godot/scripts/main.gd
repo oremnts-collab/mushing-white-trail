@@ -1,21 +1,36 @@
 extends Node3D
 
 const LANES := [-2.4, 0.0, 2.4]
-const TRACK_LENGTH := 90.0
 const SEGMENT_COUNT := 18
+const SLED_Z := 2.0
+const SPAWN_Z := -72.0
 
 var lane := 1
 var target_x := 0.0
 var speed := 13.0
 var distance := 0.0
+var coins := 0
+var lives := 3
 var swipe_start := Vector2.ZERO
 var track_segments: Array[Node3D] = []
+var hazards: Array[Dictionary] = []
 var sled: Node3D
 var camera: Camera3D
 var distance_label: Label
+var coins_label: Label
+var lives_label: Label
 var hint_label: Label
+var message_label: Label
+var action_button: Button
+var run_over := false
+var jump_time := 0.0
+var slide_time := 0.0
+var spawn_timer := 1.5
+var dog_legs: Array[Dictionary] = []
+var elapsed := 0.0
 
 func _ready() -> void:
+	randomize()
 	_build_world()
 	_build_sled()
 	_build_hud()
@@ -23,16 +38,26 @@ func _ready() -> void:
 	_update_lane_target()
 
 func _process(delta: float) -> void:
+	if run_over:
+		return
+	elapsed += delta
 	distance += speed * delta
+	jump_time = maxf(0.0, jump_time - delta)
+	slide_time = maxf(0.0, slide_time - delta)
 	if is_instance_valid(sled):
 		sled.position.x = lerp(sled.position.x, target_x, 1.0 - exp(-9.0 * delta))
-		sled.position.y = 0.16 + sin(distance * 0.9) * 0.035
-		sled.rotation.z = clamp((target_x - sled.position.x) * -0.08, -0.12, 0.12)
+		sled.position.y = 0.16 + (0.95 if jump_time > 0.0 else 0.0) + sin(elapsed * 8.0) * 0.025
+		sled.rotation.z = lerp(sled.rotation.z, clamp((target_x - sled.position.x) * -0.08, -0.12, 0.12), delta * 8.0)
+		sled.rotation.x = -0.18 if slide_time > 0.0 else 0.0
+	_animate_dogs()
 	_update_track(delta)
-	if is_instance_valid(distance_label):
-		distance_label.text = "%05d m" % int(distance)
+	_update_hazards(delta)
+	_update_spawning(delta)
+	_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if run_over:
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			swipe_start = event.position
@@ -48,14 +73,31 @@ func _unhandled_input(event: InputEvent) -> void:
 			_change_lane(-1)
 		elif event.keycode == KEY_RIGHT or event.keycode == KEY_D:
 			_change_lane(1)
+		elif event.keycode == KEY_UP or event.keycode == KEY_SPACE:
+			_jump()
+		elif event.keycode == KEY_DOWN or event.keycode == KEY_S:
+			_slide()
 
 func _handle_swipe(delta: Vector2) -> void:
-	if absf(delta.x) > 36.0 and absf(delta.x) > absf(delta.y) * 1.15:
+	if absf(delta.x) > 36.0 and absf(delta.x) > absf(delta.y) * 1.1:
 		_change_lane(1 if delta.x > 0.0 else -1)
+	elif absf(delta.y) > 36.0 and absf(delta.y) > absf(delta.x) * 1.1:
+		if delta.y < 0.0:
+			_jump()
+		else:
+			_slide()
 
 func _change_lane(direction: int) -> void:
 	lane = clampi(lane + direction, 0, 2)
 	_update_lane_target()
+
+func _jump() -> void:
+	if jump_time <= 0.0 and slide_time <= 0.0:
+		jump_time = 0.72
+
+func _slide() -> void:
+	if jump_time <= 0.0:
+		slide_time = 0.68
 
 func _update_lane_target() -> void:
 	target_x = LANES[lane]
@@ -94,22 +136,22 @@ func _build_world() -> void:
 	camera.fov = 66.0
 	add_child(camera)
 	camera.current = true
-
-	var ground := _make_box(Vector3(40.0, 0.25, 120.0), Vector3(0.0, -0.35, -45.0), Color(0.78, 0.88, 0.91))
-	add_child(ground)
+	add_child(_make_box(Vector3(40.0, 0.25, 120.0), Vector3(0.0, -0.35, -45.0), Color(0.78, 0.88, 0.91)))
 
 func _build_sled() -> void:
 	sled = Node3D.new()
-	sled.position = Vector3(0.0, 0.15, 2.0)
+	sled.position = Vector3(0.0, 0.15, SLED_Z)
 	add_child(sled)
-
 	_add_box_to(sled, Vector3(1.25, 0.22, 1.75), Vector3(0.0, 0.28, 0.0), Color(0.36, 0.19, 0.11))
 	_add_box_to(sled, Vector3(1.05, 0.1, 1.55), Vector3(0.0, 0.43, -0.05), Color(0.67, 0.37, 0.17))
 	for side in [-1.0, 1.0]:
 		_add_box_to(sled, Vector3(0.1, 0.1, 2.2), Vector3(side * 0.53, 0.04, 0.05), Color(0.12, 0.13, 0.15))
 		_add_box_to(sled, Vector3(0.09, 0.48, 0.09), Vector3(side * 0.48, 0.65, 0.42), Color(0.3, 0.18, 0.12))
-	_build_dog(sled, Vector3(-0.43, 0.05, -1.05), Color(0.82, 0.78, 0.68))
-	_build_dog(sled, Vector3(0.43, 0.05, -1.05), Color(0.72, 0.79, 0.84))
+	# Four-dog team: two lead dogs and two wheel dogs.
+	_build_dog(sled, Vector3(-0.43, 0.05, -1.0), Color(0.82, 0.78, 0.68))
+	_build_dog(sled, Vector3(0.43, 0.05, -1.0), Color(0.72, 0.79, 0.84))
+	_build_dog(sled, Vector3(-0.43, 0.05, -1.85), Color(0.68, 0.62, 0.52))
+	_build_dog(sled, Vector3(0.43, 0.05, -1.85), Color(0.88, 0.84, 0.75))
 
 func _build_dog(parent: Node3D, at: Vector3, coat: Color) -> void:
 	var dog := Node3D.new()
@@ -119,8 +161,20 @@ func _build_dog(parent: Node3D, at: Vector3, coat: Color) -> void:
 	_add_sphere_to(dog, Vector3(0.0, 0.62, -0.38), Vector3(0.24, 0.24, 0.24), coat)
 	for side in [-1.0, 1.0]:
 		_add_cone_to(dog, Vector3(side * 0.14, 0.9, -0.42), Vector3(0.09, 0.22, 0.09), Color(0.42, 0.31, 0.27))
-		_add_box_to(dog, Vector3(0.11, 0.34, 0.12), Vector3(side * 0.17, 0.22, -0.05), coat)
+		var leg := Node3D.new()
+		leg.position = Vector3(side * 0.17, 0.31, 0.12)
+		dog.add_child(leg)
+		_add_box_to(leg, Vector3(0.11, 0.34, 0.12), Vector3(0.0, -0.12, 0.0), coat)
+		dog_legs.append({"node": leg, "phase": randf() * TAU})
 	_add_sphere_to(dog, Vector3(0.0, 0.59, -0.59), Vector3(0.07, 0.06, 0.07), Color(0.12, 0.12, 0.14))
+	_add_cone_to(dog, Vector3(0.0, 0.52, 0.36), Vector3(0.09, 0.34, 0.09), coat)
+
+func _animate_dogs() -> void:
+	for leg_data in dog_legs:
+		var leg: Node3D = leg_data["node"]
+		var phase: float = leg_data["phase"]
+		if is_instance_valid(leg):
+			leg.rotation.x = sin(elapsed * 12.0 + phase) * 0.48
 
 func _spawn_track() -> void:
 	for i in range(SEGMENT_COUNT):
@@ -148,15 +202,13 @@ func _add_tree(parent: Node3D, at: Vector3) -> void:
 	tree.name = "Tree"
 	tree.position = at
 	parent.add_child(tree)
-	var trunk_mat := _material(Color(0.28, 0.19, 0.15))
-	var leaf_mat := _material(Color(0.12, 0.31, 0.29))
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
 	trunk_mesh.top_radius = 0.12
 	trunk_mesh.bottom_radius = 0.2
 	trunk_mesh.height = 1.4
 	trunk.mesh = trunk_mesh
-	trunk.material_override = trunk_mat
+	trunk.material_override = _material(Color(0.28, 0.19, 0.15))
 	trunk.position.y = 0.7
 	tree.add_child(trunk)
 	for layer in range(3):
@@ -166,9 +218,106 @@ func _add_tree(parent: Node3D, at: Vector3) -> void:
 		cone.bottom_radius = 0.95 - float(layer) * 0.2
 		cone.height = 1.5
 		crown.mesh = cone
-		crown.material_override = leaf_mat
+		crown.material_override = _material(Color(0.12, 0.31, 0.29))
 		crown.position.y = 1.5 + float(layer) * 0.68
 		tree.add_child(crown)
+
+func _update_spawning(delta: float) -> void:
+	spawn_timer -= delta
+	if spawn_timer > 0.0:
+		return
+	spawn_timer = randf_range(1.15, 1.8) * (1.0 - minf(distance / 5000.0, 0.22))
+	var chosen_lane := randi_range(0, 2)
+	var kind := ["rock", "snowdrift", "branch"][randi_range(0, 2)]
+	_spawn_hazard(chosen_lane, kind, SPAWN_Z)
+	if randf() < 0.55:
+		var coin_lane := (chosen_lane + randi_range(1, 2)) % 3
+		_spawn_coin_line(coin_lane, SPAWN_Z - 7.0)
+
+func _spawn_hazard(lane_index: int, kind: String, at_z: float) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(LANES[lane_index], 0.0, at_z)
+	add_child(root)
+	var color := Color(0.36, 0.39, 0.43)
+	if kind == "rock":
+		_add_sphere_to(root, Vector3(0.0, 0.52, 0.0), Vector3(0.85, 0.8, 0.8), color)
+	elif kind == "snowdrift":
+		_add_sphere_to(root, Vector3(0.0, 0.34, 0.0), Vector3(1.15, 0.55, 0.85), Color(0.7, 0.82, 0.88))
+	else:
+		_add_box_to(root, Vector3(1.45, 0.14, 0.18), Vector3(0.0, 1.05, 0.0), Color(0.34, 0.22, 0.15))
+	hazards.append({"node": root, "kind": kind, "lane": lane_index, "hit": false, "coin": false})
+
+func _spawn_coin_line(lane_index: int, at_z: float) -> void:
+	for i in range(4):
+		var root := Node3D.new()
+		root.position = Vector3(LANES[lane_index], 0.85, at_z - float(i) * 1.65)
+		add_child(root)
+		var coin := MeshInstance3D.new()
+		var mesh := TorusMesh.new()
+		mesh.inner_radius = 0.22
+		mesh.outer_radius = 0.34
+		coin.mesh = mesh
+		coin.material_override = _material(Color(1.0, 0.72, 0.16))
+		root.add_child(coin)
+		hazards.append({"node": root, "kind": "coin", "lane": lane_index, "hit": false, "coin": true})
+
+func _update_hazards(delta: float) -> void:
+	for i in range(hazards.size() - 1, -1, -1):
+		var item: Dictionary = hazards[i]
+		var node: Node3D = item["node"]
+		if not is_instance_valid(node):
+			hazards.remove_at(i)
+			continue
+		node.position.z += speed * delta
+		node.rotation.y += delta * (2.5 if item["coin"] else 0.0)
+		if absf(node.position.z - SLED_Z) < 0.85 and int(item["lane"]) == lane and not item["hit"]:
+			item["hit"] = true
+			hazards[i] = item
+			if item["coin"]:
+				coins += 1
+				node.queue_free()
+				hazards.remove_at(i)
+				continue
+			var kind: String = item["kind"]
+			var avoided := (kind == "snowdrift" and jump_time > 0.0) or (kind == "branch" and slide_time > 0.0)
+			if not avoided:
+				_hit_obstacle()
+		if node.position.z > 12.0:
+			node.queue_free()
+			hazards.remove_at(i)
+
+func _hit_obstacle() -> void:
+	lives -= 1
+	if lives <= 0:
+		_end_run()
+
+func _end_run() -> void:
+	run_over = true
+	message_label.text = "RUN OVER\n%d m   •   %d coins" % [int(distance), coins]
+	action_button.visible = true
+	hint_label.text = "TAP RESTART TO RUN AGAIN"
+
+func _restart_run() -> void:
+	for item in hazards:
+		var node: Node3D = item["node"]
+		if is_instance_valid(node):
+			node.queue_free()
+	hazards.clear()
+	distance = 0.0
+	coins = 0
+	lives = 3
+	lane = 1
+	speed = 13.0
+	jump_time = 0.0
+	slide_time = 0.0
+	spawn_timer = 1.5
+	elapsed = 0.0
+	run_over = false
+	sled.position = Vector3(0.0, 0.15, SLED_Z)
+	_update_lane_target()
+	message_label.visible = false
+	action_button.visible = false
+	hint_label.text = "SWIPE  ← →  STEER     ↑ JUMP     ↓ SLIDE"
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -191,15 +340,20 @@ func _build_hud() -> void:
 	title.add_theme_color_override("font_color", Color(0.85, 0.94, 0.98))
 	box.add_child(title)
 	distance_label = Label.new()
-	distance_label.text = "00000 m"
 	distance_label.add_theme_font_size_override("font_size", 26)
 	distance_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.58))
 	box.add_child(distance_label)
+	coins_label = Label.new()
+	coins_label.add_theme_font_size_override("font_size", 17)
+	coins_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.25))
+	box.add_child(coins_label)
+	lives_label = Label.new()
+	lives_label.add_theme_font_size_override("font_size", 16)
+	lives_label.add_theme_color_override("font_color", Color(0.95, 0.55, 0.55))
+	box.add_child(lives_label)
 	hint_label = Label.new()
-	hint_label.text = "SWIPE LEFT / RIGHT TO STEER"
-	hint_label.position = Vector2(0, 0)
 	hint_label.add_theme_font_size_override("font_size", 13)
-	hint_label.add_theme_color_override("font_color", Color(0.9, 0.95, 0.98))
+	hint_label.add_theme_color_override("font_color", Color(0.25, 0.38, 0.45))
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_label.anchor_left = 0.0
 	hint_label.anchor_right = 1.0
@@ -210,10 +364,46 @@ func _build_hud() -> void:
 	hint_label.offset_top = -76
 	hint_label.offset_bottom = -42
 	layer.add_child(hint_label)
+	message_label = Label.new()
+	message_label.visible = false
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	message_label.add_theme_font_size_override("font_size", 30)
+	message_label.add_theme_color_override("font_color", Color(0.12, 0.2, 0.27))
+	message_label.anchor_left = 0.1
+	message_label.anchor_right = 0.9
+	message_label.anchor_top = 0.35
+	message_label.anchor_bottom = 0.58
+	layer.add_child(message_label)
+	action_button = Button.new()
+	action_button.text = "RUN AGAIN"
+	action_button.visible = false
+	action_button.anchor_left = 0.25
+	action_button.anchor_right = 0.75
+	action_button.anchor_top = 0.6
+	action_button.anchor_bottom = 0.6
+	action_button.offset_top = 0
+	action_button.offset_bottom = 58
+	action_button.pressed.connect(_restart_run)
+	layer.add_child(action_button)
+	_update_hud()
+
+func _update_hud() -> void:
+	if is_instance_valid(distance_label):
+		distance_label.text = "%05d m" % int(distance)
+		coins_label.text = "COINS  %03d" % coins
+		lives_label.text = "SLED  " + "♥".repeat(lives) + "♡".repeat(3 - lives)
+	if is_instance_valid(hint_label) and not run_over:
+		if jump_time > 0.0:
+			hint_label.text = "JUMP!"
+		elif slide_time > 0.0:
+			hint_label.text = "SLIDE!"
+		else:
+			hint_label.text = "SWIPE  ← →  STEER     ↑ JUMP     ↓ SLIDE"
 
 func _panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.035, 0.075, 0.11, 0.78)
+	style.bg_color = Color(0.035, 0.075, 0.11, 0.82)
 	style.border_color = Color(0.75, 0.88, 0.95, 0.3)
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(16)
