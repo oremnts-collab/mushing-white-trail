@@ -690,6 +690,17 @@ func _build_idle_ui() -> void:
 	bg.color = Color(0.035, 0.075, 0.105)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(bg)
+	var scenery := TextureRect.new()
+	scenery.texture = load("res://art/idle_valley.svg")
+	scenery.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scenery.stretch_mode = TextureRect.STRETCH_SCALE
+	scenery.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scenery.modulate = Color(0.78, 0.88, 0.94, 0.92)
+	layer.add_child(scenery)
+	var shade := ColorRect.new()
+	shade.color = Color(0.015, 0.045, 0.065, 0.34)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(shade)
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.offset_left = 12
