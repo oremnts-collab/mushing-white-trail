@@ -58,11 +58,11 @@ var breed_training := 0
 func _ready() -> void:
 	randomize()
 	_build_world()
+	_load_progress()
 	_build_sled()
 	_build_hud()
 	_spawn_track()
 	_update_lane_target()
-	_load_progress()
 	_build_menu()
 	_show_menu("main")
 
