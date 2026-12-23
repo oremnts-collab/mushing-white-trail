@@ -797,7 +797,7 @@ func _build_idle_ui() -> void:
 		t.add_theme_font_size_override("font_size", 11)
 		t.add_theme_stylebox_override("normal", _idle_button_style(Color("#173447"), Color("#527b8b")))
 		t.add_theme_stylebox_override("pressed", _idle_button_style(Color("#a56d38"), Color("#ffcf78")))
-		t.pressed.connect(func(): _select_idle_tab(tab))
+		t.pressed.connect(_select_idle_tab.bind(tab))
 		tabs.add_child(t)
 		tab_buttons[tab] = t
 
@@ -825,7 +825,7 @@ func _build_idle_ui() -> void:
 		button.add_theme_color_override("font_color", Color("#fff6e8"))
 		button.add_theme_stylebox_override("normal", _idle_button_style(Color("#986334"), Color("#e6b66e")))
 		button.add_theme_stylebox_override("disabled", _idle_button_style(Color("#34434b"), Color("#52636a")))
-		button.pressed.connect(func(): _buy_station(i))
+		button.pressed.connect(_buy_station.bind(i))
 		row.add_child(button)
 		station_upgrade_buttons.append(button)
 		row.set_meta("name_label", name_label)
