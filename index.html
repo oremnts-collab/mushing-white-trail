@@ -35,7 +35,7 @@ const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9cbd6);scene.fog=new THREE.Fog(0xb9cbd6,32,175);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,350);camera.position.set(0,5,10);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe5f5ff,0x65727b,2.0));const sun=new THREE.DirectionalLight(0xfff0d9,2.3);sun.position.set(-25,40,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=40;sun.shadow.camera.bottom=-40;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xe5f5ff,0x65727b,2.35));const sun=new THREE.DirectionalLight(0xfff4e5,2.6);sun.position.set(-25,40,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=40;sun.shadow.camera.bottom=-40;scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});const snow=mat(0xe8f1f5),snowShade=mat(0xcbd9e1),bark=mat(0x463c35),pine1=mat(0x243b3a),pine2=mat(0x344c49),fur=mat(0x6a5548),fur2=mat(0xb7a18a),black=mat(0x171d20),leather=mat(0x493b31),red=mat(0x9b332d);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,340),snow);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.18,-110);ground.receiveShadow=true;scene.add(ground);
 // Fine procedural snow grain gives the trail a less plastic surface.
@@ -48,7 +48,7 @@ function bendRibbon(mesh){const p=mesh.geometry.attributes.position;for(let i=0;
 const rutMat=mat(0xb8c9d2);const ruts=[];for(const x of [-.72,.72]){const rut=new THREE.Mesh(new THREE.PlaneGeometry(.13,340,2,120),rutMat);rut.rotation.x=-Math.PI/2;rut.position.set(0,-.115,-110);scene.add(rut);const p=rut.geometry.attributes.position;for(let i=0;i<p.count;i++){const worldZ=rut.position.z-p.getY(i);p.setX(i,p.getX(i)+x+trailCurve(worldZ))}p.needsUpdate=true;ruts.push(rut)}
 // Small trail poles make speed and perspective easier to read.
 const trailMarkers=[];const markerMat=mat(0x9b332d);for(let side of [-1,1])for(let i=0;i<22;i++){const m=new THREE.Group();m.position.set(trailCurve(-i*9-4)+side*3.35,.0,-i*9-4);const post=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.85,6),markerMat);post.position.y=.42;m.add(post);const cap=new THREE.Mesh(new THREE.SphereGeometry(.075,6,5),snow);cap.position.y=.88;m.add(cap);scene.add(m);trailMarkers.push(m)}
-const chunks=[];function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,1.8,6),bark);trunk.position.y=.9;trunk.castShadow=true;g.add(trunk);for(let i=0;i<3;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(1.05-i*.17,2.1,7),i%2?pine2:pine1);cone.position.y=2+i*.9;cone.castShadow=true;g.add(cone)}scene.add(g);return g}
+const chunks=[];function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,1.8,6),bark);trunk.position.y=.9;trunk.castShadow=true;g.add(trunk);for(let i=0;i<3;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(1.05-i*.17,2.1,7),i%2?pine2:pine1);cone.position.y=2+i*.9;cone.castShadow=true;g.add(cone);const cap=new THREE.Mesh(new THREE.ConeGeometry(.78-i*.13,.55,7),snow);cap.position.y=2.62+i*.9;g.add(cap)}scene.add(g);return g}
 function makeChunk(z){const group=new THREE.Group();group.position.z=z;for(let side of [-1,1])for(let i=0;i<8;i++){const x=side*(5.2+Math.random()*12);const t=tree(x,-Math.random()*42, .65+Math.random()*.85);group.add(t);t.position.z-=z;}scene.add(group);chunks.push(group)}for(let i=0;i<5;i++)makeChunk(-i*42);
 // distant mountain silhouettes
 for(let i=0;i<12;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(16+Math.random()*13,20+Math.random()*20,5),mat(i%2?0x9eafb8:0xaebec7));m.position.set((i-6)*25,8,-145-Math.random()*30);scene.add(m)}
@@ -66,7 +66,7 @@ const rockMat=mat(0x687078),rivalMat=mat(0x263e50);
 function announce(message,color='#ffd27b'){eventEl.textContent=message;eventEl.style.borderColor=color;eventEl.style.display='block';clearTimeout(announce.timer);announce.timer=setTimeout(()=>eventEl.style.display='none',2600)}
 let worldObjects=[];
 function addWorldObject(type,x,z){
- const g=new THREE.Group();g.position.set(x,0,z);g.userData={type,hit:false,phase:Math.random()*6};
+ const g=new THREE.Group();g.position.set(x,0,z);g.userData={type,hit:false,phase:Math.random()*6,lane:x-trailCurve(z)};
  if(type==='coin'){const ring=new THREE.Mesh(new THREE.TorusGeometry(.38,.12,8,16),coinMat);ring.position.y=1.35;g.add(ring);const core=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.08,12),coinMat);core.position.y=1.35;g.add(core)}
  if(type==='rock'){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.8,1),rockMat);rock.position.y=.7;rock.scale.set(1.2,.9,1);rock.castShadow=true;g.add(rock);const cap=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),snow);cap.position.set(-.12,1.22,-.05);g.add(cap)}
  if(type==='rival'||type==='wolves'){const n=type==='rival'?3:2;for(let i=0;i<n;i++){const d=makeDog(i-(n-1)/2);d.scale.setScalar(type==='wolves'?.82:.9);d.position.set((i-(n-1)/2)*.85,0,-i*.65);d.rotation.y=Math.PI/2;g.add(d)}const sledMark=new THREE.Mesh(new THREE.BoxGeometry(1.1,.2,1),type==='wolves'?red:rivalMat);sledMark.position.set(0,.58,.9);g.add(sledMark)}
@@ -95,7 +95,7 @@ function resolveObject(o){
 function updateWorldObjects(dt){
  eventTimer-=dt;if(eventTimer<=0){spawnEvent();eventTimer=7+Math.random()*6}
  if(comboTimer>0)comboTimer-=dt;else combo=0;
- for(let i=worldObjects.length-1;i>=0;i--){const o=worldObjects[i],t=o.userData.type;o.position.z+=speed*dt;
+ for(let i=worldObjects.length-1;i>=0;i--){const o=worldObjects[i],t=o.userData.type;o.position.z+=speed*dt;o.position.x=trailCurve(o.position.z)+o.userData.lane;
   if(t==='coin'){o.rotation.y+=dt*2.8;o.position.y=.08+Math.sin(runTime*4+o.userData.phase)*.12}
   if(t==='meteor'){o.position.y=Math.max(.65,o.position.y-7*dt);o.rotation.x+=dt*2;o.rotation.z+=dt}
   if(t==='rival'||t==='wolves')o.position.x+=Math.sin(runTime*2+o.userData.phase)*dt*.55;
