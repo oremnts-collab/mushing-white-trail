@@ -10,6 +10,12 @@ var target_x := 0.0
 var speed := 13.0
 var distance := 0.0
 var coins := 0
+var score := 0
+var combo := 0
+var combo_timer := 0.0
+var best_score := 0
+var score_label: Label
+var combo_label: Label
 var lives := 3
 var swipe_start := Vector2.ZERO
 var track_segments: Array[Node3D] = []
@@ -61,7 +67,14 @@ func _process(delta: float) -> void:
 		return
 	elapsed += delta
 	distance += speed * delta
+	var was_airborne := jump_time > 0.0
 	jump_time = maxf(0.0, jump_time - delta)
+	if was_airborne and jump_time <= 0.0:
+		_award_points(300, "CLEAN LANDING")
+	combo_timer = maxf(0.0, combo_timer - delta)
+	if combo_timer <= 0.0 and combo > 0:
+		combo = 0
+		_update_hud()
 	slide_time = maxf(0.0, slide_time - delta)
 	impact_shake = maxf(0.0, impact_shake - delta * 2.8)
 	if is_instance_valid(sled):
@@ -392,27 +405,45 @@ func _update_spawning(delta: float) -> void:
 	spawn_timer -= delta
 	if spawn_timer > 0.0:
 		return
-	spawn_timer = randf_range(1.65, 2.25) * (1.0 - minf(distance / 6000.0, 0.18))
+	spawn_timer = randf_range(2.0, 2.8) * (1.0 - minf(distance / 7000.0, 0.16))
 	var chosen_lane := randi_range(0, 2)
-	var kind: String = ["rock", "snowdrift", "branch"][randi_range(0, 2)]
-	_spawn_hazard(chosen_lane, kind, SPAWN_Z)
-	if randf() < 0.62:
-		var coin_lane := (chosen_lane + randi_range(1, 2)) % 3
-		_spawn_coin_line(coin_lane, SPAWN_Z - 9.0)
-
+	var roll := randf()
+	if roll < 0.42:
+		_spawn_hazard(chosen_lane, "ramp", SPAWN_Z)
+	elif roll < 0.78:
+		_spawn_hazard(chosen_lane, "rival", SPAWN_Z)
+	else:
+		_spawn_coin_line(chosen_lane, SPAWN_Z - 3.0)
+	if randf() < 0.72:
+		var reward_lane := (chosen_lane + randi_range(1, 2)) % 3
+		_spawn_coin_line(reward_lane, SPAWN_Z - 10.0)
 func _spawn_hazard(lane_index: int, kind: String, at_z: float) -> void:
 	var root := Node3D.new()
 	root.position = Vector3(LANES[lane_index], 0.0, at_z)
 	add_child(root)
-	var color := Color(0.30, 0.31, 0.32)
-	if kind == "rock":
-		_add_sphere_to(root, Vector3(0.0, 0.52, 0.0), Vector3(0.85, 0.8, 0.8), color)
-	elif kind == "snowdrift":
-		_add_sphere_to(root, Vector3(0.0, 0.34, 0.0), Vector3(1.15, 0.55, 0.85), Color(0.7, 0.82, 0.88))
-	else:
-		_add_box_to(root, Vector3(1.45, 0.14, 0.18), Vector3(0.0, 1.05, 0.0), Color(0.34, 0.22, 0.15))
+	if kind == "ramp":
+		var ramp := MeshInstance3D.new()
+		var ramp_mesh := BoxMesh.new()
+		ramp_mesh.size = Vector3(2.05, 0.42, 2.75)
+		ramp.mesh = ramp_mesh
+		ramp.position = Vector3(0.0, 0.23, -0.15)
+		ramp.rotation.x = -0.16
+		ramp.material_override = _material(Color(0.82, 0.91, 0.95))
+		root.add_child(ramp)
+		var lip := MeshInstance3D.new()
+		var lip_mesh := BoxMesh.new()
+		lip_mesh.size = Vector3(2.05, 0.12, 0.22)
+		lip.mesh = lip_mesh
+		lip.position = Vector3(0.0, 0.46, -1.32)
+		lip.material_override = _material(Color(0.96, 0.98, 1.0))
+		root.add_child(lip)
+	elif kind == "rival":
+		_add_box_to(root, Vector3(1.05, 0.16, 1.35), Vector3(0.0, 0.28, 0.45), Color(0.20, 0.13, 0.10))
+		for side in [-1.0, 1.0]:
+			_add_box_to(root, Vector3(0.07, 0.08, 1.75), Vector3(side * 0.48, 0.08, 0.45), Color(0.12, 0.13, 0.15))
+			_build_dog(root, Vector3(side * 0.28, 0.02, -0.65), Color(0.36, 0.30, 0.25))
+		_add_rod_to(root, Vector3(0.0, 0.62, 1.0), Vector3(0.0, 0.42, -1.35), 0.035, Color(0.18, 0.12, 0.08))
 	hazards.append({"node": root, "kind": kind, "lane": lane_index, "hit": false, "coin": false})
-
 func _spawn_coin_line(lane_index: int, at_z: float) -> void:
 	for i in range(4):
 		var root := Node3D.new()
@@ -435,37 +466,50 @@ func _update_hazards(delta: float) -> void:
 			hazards.remove_at(i)
 			continue
 		node.position.z += speed * delta
-		node.rotation.y += delta * (2.5 if item["coin"] else 0.0)
-		# A forgiving collision window compensates for mobile touch latency.
-		if absf(node.position.z - SLED_Z) < 1.65 and int(item["lane"]) == lane and not item["hit"]:
-			item["hit"] = true
-			hazards[i] = item
-			if item["coin"]:
+		if item["coin"]:
+			node.rotation.y += delta * 2.5
+			if absf(node.position.z - SLED_Z) < 1.65 and int(item["lane"]) == lane and not item["hit"]:
+				item["hit"] = true
+				hazards[i] = item
 				coins += 1
+				_award_points(100, "TRAIL TOKEN")
 				node.queue_free()
 				hazards.remove_at(i)
 				continue
-			var kind: String = item["kind"]
-			var avoided := (kind == "snowdrift" and jump_time > 0.0) or (kind == "branch" and slide_time > 0.0)
-			if not avoided:
-				_hit_obstacle()
+		else:
+			var crossing := absf(node.position.z - SLED_Z) < 1.45 and not item["hit"]
+			if crossing:
+				item["hit"] = true
+				hazards[i] = item
+				var kind: String = item["kind"]
+				if kind == "ramp" and int(item["lane"]) == lane:
+					if jump_time <= 0.0 and slide_time <= 0.0:
+						jump_time = 1.25
+						_award_points(250, "BIG AIR")
+				elif kind == "rival":
+					var lane_gap := absi(lane - int(item["lane"]))
+					if lane_gap == 1:
+						_award_points(500, "CLEAN OVERTAKE")
+					elif lane_gap == 0:
+						_award_points(150, "DRAFT BONUS")
 		if node.position.z > 12.0:
 			node.queue_free()
 			hazards.remove_at(i)
-
 func _hit_obstacle() -> void:
-	impact_shake = 1.0
+	impact_shake = 0.65
 	lives -= 1
+	combo = 0
+	combo_timer = 0.0
 	if lives <= 0:
 		_end_run()
-
 func _end_run() -> void:
 	run_over = true
 	game_started = false
 	wallet_coins += coins * (1 + upgrade_coin_bonus)
 	best_distance = maxi(best_distance, int(distance))
+	best_score = maxi(best_score, score)
 	_save_progress()
-	message_label.text = "RUN OVER\n%d m   •   %d coins" % [int(distance), coins * (1 + upgrade_coin_bonus)]
+	message_label.text = "RUN COMPLETE\n%d m   •   %d pts\n%d trail tokens" % [int(distance), score, coins * (1 + upgrade_coin_bonus)]
 	action_button.text = "BACK TO BASE"
 	action_button.visible = true
 	hint_label.text = "YOUR TEAM IS WAITING AT THE BASE"
@@ -729,6 +773,16 @@ func _update_hud() -> void:
 			hint_label.text = "SLIDE!"
 		else:
 			hint_label.text = "SWIPE  ← →  STEER     ↑ JUMP     ↓ SLIDE"
+
+func _award_points(base_points: int, callout: String) -> void:
+	combo += 1
+	combo_timer = 3.2
+	var multiplier := mini(5, 1 + int((combo - 1) / 3))
+	var gained := base_points * multiplier
+	score += gained
+	if is_instance_valid(hint_label):
+		hint_label.text = "%s  +%d  •  x%d" % [callout, gained, multiplier]
+	_update_hud()
 
 func _panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
