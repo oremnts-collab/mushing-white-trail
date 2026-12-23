@@ -16,6 +16,9 @@ var track_segments: Array[Node3D] = []
 var hazards: Array[Dictionary] = []
 var sled: Node3D
 var camera: Camera3D
+var snowfall: CPUParticles3D
+var sled_spray: CPUParticles3D
+var impact_shake := 0.0
 var distance_label: Label
 var coins_label: Label
 var lives_label: Label
@@ -60,14 +63,18 @@ func _process(delta: float) -> void:
 	distance += speed * delta
 	jump_time = maxf(0.0, jump_time - delta)
 	slide_time = maxf(0.0, slide_time - delta)
+	impact_shake = maxf(0.0, impact_shake - delta * 2.8)
 	if is_instance_valid(sled):
 		sled.position.x = lerp(sled.position.x, target_x, 1.0 - exp(-9.0 * delta))
 		sled.position.y = 0.16 + (0.95 if jump_time > 0.0 else 0.0) + sin(elapsed * 8.0) * 0.025
 		sled.rotation.z = lerp(sled.rotation.z, clamp((target_x - sled.position.x) * -0.08, -0.12, 0.12), delta * 8.0)
 		sled.rotation.x = -0.18 if slide_time > 0.0 else 0.0
 		# The camera rides with the musher. Small terrain vibration keeps the view alive.
-		camera.position = Vector3(sled.position.x, 2.18 + sin(elapsed * 17.0) * 0.018, 3.85)
-		camera.rotation_degrees = Vector3(-9.0 + sin(elapsed * 11.0) * 0.35, 0.0, sled.rotation.z * 24.0)
+		var road_bob := sin(elapsed * 17.0) * 0.018 + sin(elapsed * 31.0) * 0.006
+		var hit_bob := sin(elapsed * 48.0) * impact_shake * 0.075
+		camera.position = Vector3(sled.position.x, 2.18 + road_bob + hit_bob, 3.85)
+		camera.rotation_degrees = Vector3(-9.0 + sin(elapsed * 11.0) * 0.35 + impact_shake * 1.8, 0.0, sled.rotation.z * 24.0 + sin(elapsed * 39.0) * impact_shake * 1.5)
+		camera.fov = lerpf(camera.fov, 78.0 + minf(speed * 0.22, 5.0), delta * 1.8)
 	_animate_dogs()
 	_update_track(delta)
 	_update_hazards(delta)
@@ -135,11 +142,11 @@ func _build_world() -> void:
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.72, 0.82, 0.94)
-	environment.ambient_light_energy = 0.72
+	environment.ambient_light_energy = 0.88
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.66, 0.77, 0.84)
-	environment.fog_density = 0.009
+	environment.fog_density = 0.0065
 	environment.adjustment_enabled = true
 	environment.adjustment_brightness = 1.02
 	environment.adjustment_contrast = 1.08
@@ -150,7 +157,7 @@ func _build_world() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
 	sun.light_color = Color(0.78, 0.86, 1.0)
-	sun.light_energy = 1.05
+	sun.light_energy = 1.18
 	sun.shadow_enabled = true
 	add_child(sun)
 	_add_mountain_ridge()
@@ -162,12 +169,78 @@ func _build_world() -> void:
 	camera.fov = 78.0
 	add_child(camera)
 	camera.current = true
+	_build_snowfall()
 	add_child(_make_box(Vector3(40.0, 0.25, 120.0), Vector3(0.0, -0.35, -45.0), Color(0.78, 0.88, 0.91)))
+
+
+func _build_snowfall() -> void:
+	# A camera-following curtain of fine snow gives the trail real depth and speed.
+	snowfall = CPUParticles3D.new()
+	snowfall.name = "WindDrivenSnow"
+	snowfall.amount = 420
+	snowfall.lifetime = 5.5
+	snowfall.preprocess = 5.5
+	snowfall.local_coords = true
+	snowfall.position = Vector3(0.0, 0.0, -13.0)
+	var snow_process := ParticleProcessMaterial.new()
+	snow_process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	snow_process.emission_box_extents = Vector3(15.0, 7.0, 19.0)
+	snow_process.direction = Vector3(-0.18, -0.78, 0.25)
+	snow_process.spread = 24.0
+	snow_process.initial_velocity_min = 1.2
+	snow_process.initial_velocity_max = 3.6
+	snow_process.gravity = Vector3(-0.35, -0.25, 0.0)
+	snow_process.scale_min = 0.025
+	snow_process.scale_max = 0.075
+	snow_process.color = Color(0.88, 0.95, 1.0, 0.82)
+	snowfall.process_material = snow_process
+	var flake := SphereMesh.new()
+	flake.radius = 0.035
+	flake.height = 0.07
+	var flake_material := StandardMaterial3D.new()
+	flake_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flake_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flake_material.albedo_color = Color(0.9, 0.97, 1.0, 0.78)
+	flake.material = flake_material
+	snowfall.draw_pass_1 = flake
+	camera.add_child(snowfall)
+
+func _build_sled_spray() -> void:
+	# Low powder spray from the runners, kept lightweight for Android.
+	sled_spray = CPUParticles3D.new()
+	sled_spray.name = "RunnerPowder"
+	sled_spray.amount = 72
+	sled_spray.lifetime = 1.15
+	sled_spray.local_coords = true
+	sled_spray.position = Vector3(0.0, 0.16, 0.82)
+	var spray_process := ParticleProcessMaterial.new()
+	spray_process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	spray_process.emission_box_extents = Vector3(0.58, 0.035, 0.42)
+	spray_process.direction = Vector3(0.0, 0.45, 1.0)
+	spray_process.spread = 38.0
+	spray_process.initial_velocity_min = 0.7
+	spray_process.initial_velocity_max = 2.2
+	spray_process.gravity = Vector3(0.0, -1.5, 0.0)
+	spray_process.scale_min = 0.035
+	spray_process.scale_max = 0.11
+	spray_process.color = Color(0.82, 0.91, 0.96, 0.62)
+	sled_spray.process_material = spray_process
+	var powder := SphereMesh.new()
+	powder.radius = 0.09
+	powder.height = 0.18
+	var powder_material := StandardMaterial3D.new()
+	powder_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	powder_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	powder_material.albedo_color = Color(0.84, 0.93, 0.98, 0.52)
+	powder.material = powder_material
+	sled_spray.draw_pass_1 = powder
+	sled.add_child(sled_spray)
 
 func _build_sled() -> void:
 	sled = Node3D.new()
 	sled.position = Vector3(0.0, 0.15, SLED_Z)
 	add_child(sled)
+	_build_sled_spray()
 	_add_box_to(sled, Vector3(1.25, 0.22, 1.75), Vector3(0.0, 0.28, 0.0), Color(0.36, 0.19, 0.11))
 	_add_box_to(sled, Vector3(1.05, 0.1, 1.55), Vector3(0.0, 0.43, -0.05), Color(0.67, 0.37, 0.17))
 	for side in [-1.0, 1.0]:
@@ -381,6 +454,7 @@ func _update_hazards(delta: float) -> void:
 			hazards.remove_at(i)
 
 func _hit_obstacle() -> void:
+	impact_shake = 1.0
 	lives -= 1
 	if lives <= 0:
 		_end_run()
