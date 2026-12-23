@@ -28,9 +28,6 @@ func _process(delta: float) -> void:
 		sled.position.x = lerp(sled.position.x, target_x, 1.0 - exp(-9.0 * delta))
 		sled.position.y = 0.16 + sin(distance * 0.9) * 0.035
 		sled.rotation.z = clamp((target_x - sled.position.x) * -0.08, -0.12, 0.12)
-		sled.position.z -= speed * delta
-		if sled.position.z < -6.0:
-			sled.position.z = 3.0
 	_update_track(delta)
 	if is_instance_valid(distance_label):
 		distance_label.text = "%05d m" % int(distance)
