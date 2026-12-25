@@ -3,6 +3,11 @@ package cz.aiphotrescue
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
+import java.util.concurrent.TimeUnit
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -34,7 +39,7 @@ private enum class PhotoGroup(val title: String, val color: Color) {
     BLURRY("Neostré", Color(0xFFFF6B6B)),
     ERROR("Nelze načíst", Color(0xFF9AA4B2))
 }
-private data class PhotoResult(val uri: Uri, val name: String, val score: Double, val group: PhotoGroup)
+private data class PhotoResult(val uri: Uri, val name: String, val score: Double, val group: PhotoGroup, val aiLabels: List<String> = emptyList())
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,7 +56,7 @@ private fun PhotoRescueApp() {
     var busy by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
     var total by remember { mutableIntStateOf(0) }
-    var status by remember { mutableStateOf("Vyber fotografie a spusť kontrolu ostrosti.") }
+    var status by remember { mutableStateOf("Vyber fotografie. AI je analyzuje přímo v telefonu.") }\n    val labeler = remember { ImageLabeling.getClient(ImageLabelerOptions.Builder().setConfidenceThreshold(0.55f).build()) }
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetMultipleContents()
@@ -61,7 +66,7 @@ private fun PhotoRescueApp() {
             photos = emptyList()
             progress = 0
             total = uris.size
-            status = "Analyzuji ${uris.size} fotografií…"
+            status = "AI lokálně rozpoznává obsah a kontroluje ostrost ${uris.size} fotografií…"
             scope.launch {
                 val results = mutableListOf<PhotoResult>()
                 uris.forEachIndexed { index, uri ->
@@ -75,13 +80,19 @@ private fun PhotoRescueApp() {
                             if (bitmap == null) PhotoResult(uri, name, 0.0, PhotoGroup.ERROR)
                             else {
                                 val score = sharpnessScore(bitmap)
+                                val labels = runCatching {
+                                    Tasks.await(labeler.process(InputImage.fromBitmap(bitmap, 0)), 15, TimeUnit.SECONDS)
+                                        .sortedByDescending { it.confidence }
+                                        .take(4)
+                                        .map { translateLabel(it.text) }
+                                }.getOrDefault(emptyList())
                                 bitmap.recycle()
                                 val group = when {
                                     score < 45.0 -> PhotoGroup.BLURRY
                                     score < 180.0 -> PhotoGroup.RESCUE
                                     else -> PhotoGroup.GOOD
                                 }
-                                PhotoResult(uri, name, score, group)
+                                PhotoResult(uri, name, score, group, labels)
                             }
                         }.getOrElse { PhotoResult(uri, "Fotografie ${index + 1}", 0.0, PhotoGroup.ERROR) }
                     }
@@ -112,13 +123,13 @@ private fun PhotoRescueApp() {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("AI PHOTO RESCUE", color = Color(0xFFB7F36B), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text("Zachraň každý dobrý záběr.", fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                    Text("Chytré třídění fotografií • lokální analýza", color = Color(0xFF9AA4B2), fontSize = 13.sp)
+                    Text("AI rozpoznávání obsahu • vše běží v telefonu", color = Color(0xFF9AA4B2), fontSize = 13.sp)
                 }
                 Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF15191F)), shape = RoundedCornerShape(22.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("PRVNÍ KROK", color = Color(0xFF9AA4B2), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                         Text("Vyber fotografie (i stovky najednou)", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Originály nemažeme ani neupravujeme. Zatím měříme technickou ostrost a připravujeme bezpečné třídění.", color = Color(0xFFB6BEC9), fontSize = 13.sp)
+                        Text("AI rozpozná obsah snímku (např. psa, člověka či přírodu) a změří ostrost. Originály zůstávají nedotčené.", color = Color(0xFFB6BEC9), fontSize = 13.sp)
                         Button(
                             onClick = {
                                 status = "Otevírám výběr fotografií…"
@@ -157,6 +168,9 @@ private fun PhotoRescueApp() {
                                 Column(Modifier.weight(1f)) {
                                     Text(item.name, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                                     Text(item.group.title, color = item.group.color, fontSize = 11.sp)
+                                    if (item.aiLabels.isNotEmpty()) {
+                                        Text("AI: ${item.aiLabels.joinToString(" • ")}", color = Color(0xFFB7F36B), fontSize = 10.sp, maxLines = 1)
+                                    }
                                 }
                                 Text(if (item.group == PhotoGroup.ERROR) "—" else item.score.toInt().toString(), color = Color(0xFFB6BEC9), fontSize = 12.sp)
                             }
@@ -167,7 +181,7 @@ private fun PhotoRescueApp() {
                     Text("DALŠÍ NA ŘADĚ", color = Color(0xFF9AA4B2), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     Text("AI odšumění • odstranění pohybové neostrosti • dávkový export ve vysoké kvalitě", color = Color(0xFFB6BEC9), fontSize = 13.sp, lineHeight = 20.sp)
                 }
-                Text("VERZE 0.1.1 • ANALÝZA OSTROSTI", color = Color(0xFF606B78), fontSize = 10.sp, letterSpacing = 1.sp)
+                Text("VERZE 0.2.0 • LOKÁLNÍ AI ROZPOZNÁVÁNÍ", color = Color(0xFF606B78), fontSize = 10.sp, letterSpacing = 1.sp)
             }
         }
     }
@@ -209,4 +223,28 @@ private fun sharpnessScore(bitmap: Bitmap): Double {
     if (count == 0) return 0.0
     val mean = sum / count
     return (sumSq / count - mean * mean).coerceAtLeast(0.0)
+}
+
+ 
+private fun translateLabel(label: String): String = when (label.lowercase()) {
+    "dog" -> "Pes"
+    "animal" -> "Zvíře"
+    "mammal" -> "Savec"
+    "pet" -> "Mazlíček"
+    "person" -> "Člověk"
+    "outdoor" -> "Exteriér"
+    "nature" -> "Příroda"
+    "snow" -> "Sníh"
+    "water" -> "Voda"
+    "sky" -> "Obloha"
+    "vehicle" -> "Vozidlo"
+    "sports" -> "Sport"
+    "plant" -> "Rostlina"
+    "tree" -> "Strom"
+    "mountain" -> "Hory"
+    "grass" -> "Tráva"
+    "forest" -> "Les"
+    "food" -> "Jídlo"
+    "building" -> "Budova"
+    else -> label.replaceFirstChar { it.uppercase() }
 }
