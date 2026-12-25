@@ -7,7 +7,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -55,7 +54,7 @@ private fun PhotoRescueApp() {
     var status by remember { mutableStateOf("Vyber fotografie a spusť kontrolu ostrosti.") }
 
     val picker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 150)
+        contract = ActivityResultContracts.GetMultipleContents()
     ) { uris ->
         if (uris.isNotEmpty()) {
             busy = true
@@ -118,10 +117,16 @@ private fun PhotoRescueApp() {
                 Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF15191F)), shape = RoundedCornerShape(22.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("PRVNÍ KROK", color = Color(0xFF9AA4B2), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        Text("Vyber až 500 fotografií", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Vyber fotografie (i stovky najednou)", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                         Text("Originály nemažeme ani neupravujeme. Zatím měříme technickou ostrost a připravujeme bezpečné třídění.", color = Color(0xFFB6BEC9), fontSize = 13.sp)
                         Button(
-                            onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onClick = {
+                                status = "Otevírám výběr fotografií…"
+                                runCatching { picker.launch("image/*") }
+                                    .onFailure { error ->
+                                        status = "Výběr se nepodařilo otevřít: ${error.message ?: "neznámá chyba"}"
+                                    }
+                            },
                             enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp),
                             shape = RoundedCornerShape(14.dp)
                         ) { Text("＋  Vybrat fotografie", fontWeight = FontWeight.Bold) }
@@ -162,7 +167,7 @@ private fun PhotoRescueApp() {
                     Text("DALŠÍ NA ŘADĚ", color = Color(0xFF9AA4B2), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     Text("AI odšumění • odstranění pohybové neostrosti • dávkový export ve vysoké kvalitě", color = Color(0xFFB6BEC9), fontSize = 13.sp, lineHeight = 20.sp)
                 }
-                Text("VERZE 0.1.0 • ANALÝZA OSTROSTI", color = Color(0xFF606B78), fontSize = 10.sp, letterSpacing = 1.sp)
+                Text("VERZE 0.1.1 • ANALÝZA OSTROSTI", color = Color(0xFF606B78), fontSize = 10.sp, letterSpacing = 1.sp)
             }
         }
     }
