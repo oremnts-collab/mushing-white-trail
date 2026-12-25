@@ -82,9 +82,8 @@ private fun PhotoRescueApp() {
                                 val score = sharpnessScore(bitmap)
                                 val labels = runCatching {
                                     Tasks.await(labeler.process(InputImage.fromBitmap(bitmap, 0)), 15, TimeUnit.SECONDS)
-                                        .sortedByDescending { it.confidence }
                                         .take(4)
-                                        .map { translateLabel(it.text) }
+                                        .map { label -> translateLabel(label.text) }
                                 }.getOrDefault(emptyList())
                                 bitmap.recycle()
                                 val group = when {
