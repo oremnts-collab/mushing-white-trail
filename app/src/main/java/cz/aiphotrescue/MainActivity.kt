@@ -55,7 +55,7 @@ private fun PhotoRescueApp() {
     var status by remember { mutableStateOf("Vyber fotografie a spusť kontrolu ostrosti.") }
 
     val picker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 500)
+        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 150)
     ) { uris ->
         if (uris.isNotEmpty()) {
             busy = true
